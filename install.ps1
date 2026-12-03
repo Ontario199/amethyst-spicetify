@@ -13,7 +13,11 @@ function Invoke-Spicetify([string[]]$Arguments) {
   $ErrorActionPreference = 'Continue'
   $output = & $spicetify @Arguments 2>&1
   $exitCode = $LASTEXITCODE
-  $message = ($output -join "`n") -replace '\x1b\[[0-?]*[ -/]*[@-~]', ''
+  $lines = foreach ($line in $output) {
+    if ($line -is [System.Management.Automation.ErrorRecord]) { $line.Exception.Message }
+    else { [string]$line }
+  }
+  $message = ($lines -join "`n") -replace '\x1b\[[0-?]*[ -/]*[@-~]', ''
   Write-Host $message
   [pscustomobject]@{
     Failed = $exitCode -ne 0 -or $message -match '(?im)^\s*(error|fatal)\s'
