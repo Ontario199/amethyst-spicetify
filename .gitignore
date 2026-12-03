@@ -1,0 +1,6 @@
+/assets/amethyst-converter/ffmpeg-core.js
+/assets/amethyst-converter/ffmpeg-core.wasm
+/assets/amethyst-converter/native.json
+/native/config.json
+/.env
+/*.zip

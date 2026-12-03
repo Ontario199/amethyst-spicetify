@@ -1,0 +1,843 @@
+:root {
+  --amethyst-accent: #c5a3f6;
+  --amethyst-control-rgb: 197, 163, 246;
+  --amethyst-label-on-dark-rgb: 208, 182, 248;
+  --amethyst-label-on-light-rgb: 110, 89, 139;
+  --amethyst-accent-text-rgb: var(--amethyst-label-on-dark-rgb);
+  --amethyst-control: rgb(var(--amethyst-control-rgb));
+  --amethyst-accent-text: rgb(var(--amethyst-accent-text-rgb));
+  --amethyst-accent-ink: #000;
+  --amethyst-dark-glow: #6b5887;
+  --amethyst-interface-brightness: 0%;
+  --amethyst-light-tint: rgb(var(--amethyst-label-on-dark-rgb));
+  --amethyst-surface-accent: #cca9ff;
+  --amethyst-surface-saturation: 34%;
+  --amethyst-glow: color-mix(in srgb, var(--amethyst-dark-glow), color-mix(in srgb, #fff 35%, var(--amethyst-light-tint)) var(--amethyst-interface-brightness));
+  --amethyst-color-scheme: dark;
+  --amethyst-light-text-rgb: 0, 0, 0;
+  --amethyst-light-subtext-rgb: 18, 18, 18;
+  --amethyst-text: var(--spice-text, #f5f5f5);
+  --amethyst-subtext: var(--spice-subtext, #c8c8c8);
+  --amethyst-wallpaper: none;
+  --amethyst-wallpaper-dimming: .35;
+  --amethyst-wallpaper-color-scheme: dark;
+  --amethyst-wallpaper-ink: #f5f5f5;
+  --amethyst-wallpaper-ink-rgb: 245, 245, 245;
+  --amethyst-wallpaper-subtext: #dedede;
+  --amethyst-wallpaper-subtext-rgb: 222, 222, 222;
+  --amethyst-wallpaper-surface: #202020;
+  --amethyst-wallpaper-raised: #2b2b2b;
+  --amethyst-wallpaper-tint: #111a;
+  --amethyst-wallpaper-shadow-rgb: 0 0 0;
+  --amethyst-wallpaper-shadow-opacity: .9;
+  --amethyst-wallpaper-shadow-blur: 2px;
+  --amethyst-wallpaper-shadow: rgb(var(--amethyst-wallpaper-shadow-rgb) / var(--amethyst-wallpaper-shadow-opacity));
+  --amethyst-wallpaper-link-rgb: var(--amethyst-label-on-dark-rgb);
+  --amethyst-motion: running;
+  --amethyst-chrome-dark: color-mix(in srgb, #080808 95%, var(--amethyst-accent));
+  --amethyst-main-dark: color-mix(in srgb, #101010 90%, var(--amethyst-accent));
+  --amethyst-panel-dark: color-mix(in srgb, #141414 86%, var(--amethyst-accent));
+  --amethyst-raised-dark: color-mix(in srgb, #222 86%, var(--amethyst-accent));
+  --amethyst-chrome-light: color-mix(in srgb, #f4fcfe, var(--amethyst-surface-accent) calc(12% + var(--amethyst-surface-saturation) * .50));
+  --amethyst-main-light: color-mix(in srgb, #f7fcff, var(--amethyst-surface-accent) calc(15% + var(--amethyst-surface-saturation) * .50));
+  --amethyst-panel-light: color-mix(in srgb, #f7fcff, var(--amethyst-surface-accent) calc(16% + var(--amethyst-surface-saturation) * .55));
+  --amethyst-raised-light: color-mix(in srgb, #fff, var(--amethyst-surface-accent) calc(11% + var(--amethyst-surface-saturation) * .45));
+  --amethyst-chrome: color-mix(in srgb, var(--amethyst-chrome-dark), var(--amethyst-chrome-light) var(--amethyst-interface-brightness));
+  --amethyst-main: color-mix(in srgb, var(--amethyst-main-dark), var(--amethyst-main-light) var(--amethyst-interface-brightness));
+  --amethyst-panel: color-mix(in srgb, var(--amethyst-panel-dark), var(--amethyst-panel-light) var(--amethyst-interface-brightness));
+  --amethyst-panel-raised: color-mix(in srgb, var(--amethyst-raised-dark), var(--amethyst-raised-light) var(--amethyst-interface-brightness));
+  --amethyst-panel-hover: color-mix(in srgb, var(--amethyst-panel-raised) 91%, var(--amethyst-control));
+  --amethyst-border: color-mix(in srgb, var(--amethyst-accent-text) 20%, transparent);
+  --amethyst-cover-glow: color-mix(in srgb, var(--amethyst-light-tint), color-mix(in srgb, var(--amethyst-dark-glow) 65%, #000) var(--amethyst-interface-brightness));
+  --amethyst-cover-glow-radius: 26px;
+  --amethyst-cover-glow-reach: 24px;
+  --amethyst-cover-glow-blur: 6px;
+  --amethyst-cover-corner-radius: 8px;
+  --amethyst-sticky-surface: var(--amethyst-panel);
+  --amethyst-sticky-ink: var(--amethyst-text);
+  --amethyst-home-filter-surface: var(--amethyst-sticky-surface);
+  --amethyst-carousel-edge: transparent;
+  --amethyst-home-card-base: var(--amethyst-panel-raised);
+  --amethyst-release-opacity: 25%;
+  --spice-main: var(--amethyst-main);
+  --spice-main-transition: var(--amethyst-main);
+  --spice-sidebar: var(--amethyst-panel);
+  --spice-player: var(--amethyst-chrome);
+  --spice-main-elevated: var(--amethyst-panel-raised);
+  --spice-highlight: var(--amethyst-panel-raised);
+  --spice-highlight-elevated: var(--amethyst-panel-hover);
+  --spice-card: var(--amethyst-panel-raised);
+  --spice-tab-active: var(--amethyst-panel-hover);
+  --spice-notification: var(--amethyst-panel-raised);
+  --spice-button: var(--amethyst-control);
+  --spice-rgb-button: var(--amethyst-control-rgb);
+  --spice-button-active: var(--amethyst-accent-text);
+  --spice-rgb-button-active: var(--amethyst-accent-text-rgb);
+}
+
+@supports (color: contrast-color(white)) {
+  :root {
+    --amethyst-sticky-ink: contrast-color(var(--amethyst-sticky-surface));
+  }
+}
+
+:root[data-amethyst-light-scheme] {
+  --amethyst-color-scheme: light;
+  --amethyst-accent-text-rgb: var(--amethyst-label-on-light-rgb);
+  --spice-rgb-text: var(--amethyst-light-text-rgb);
+  --spice-rgb-subtext: var(--amethyst-light-subtext-rgb);
+  --spice-text: rgb(var(--spice-rgb-text));
+  --spice-subtext: rgb(var(--spice-rgb-subtext));
+  --spice-selected-row: var(--spice-text);
+}
+
+:root[data-amethyst-light-scheme],
+:root[data-amethyst-light-scheme] :is(.encore-dark-theme, .encore-base-set) {
+  color-scheme: light;
+}
+
+:root[data-amethyst-light-wallpaper] {
+  --amethyst-wallpaper-color-scheme: light;
+  --amethyst-wallpaper-ink-rgb: var(--amethyst-light-text-rgb);
+  --amethyst-wallpaper-subtext-rgb: var(--amethyst-light-subtext-rgb);
+  --amethyst-wallpaper-ink: rgb(var(--amethyst-wallpaper-ink-rgb));
+  --amethyst-wallpaper-subtext: rgb(var(--amethyst-wallpaper-subtext-rgb));
+  --amethyst-wallpaper-surface: #f1f8fb;
+  --amethyst-wallpaper-raised: #fff;
+  --amethyst-wallpaper-tint: #fffc;
+  --amethyst-wallpaper-shadow-rgb: 255 255 255;
+  --amethyst-wallpaper-shadow-opacity: .96;
+  --amethyst-wallpaper-link-rgb: var(--amethyst-label-on-light-rgb);
+}
+
+.Root__top-container {
+  background-color: var(--amethyst-chrome) !important;
+  --text-bright-accent: var(--amethyst-accent-text);
+  --essential-bright-accent: var(--amethyst-control);
+}
+
+.Root__main-view {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--amethyst-main) !important;
+  box-shadow: inset 0 0 0 1px var(--amethyst-border);
+  border-radius: 12px;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view {
+  background: #101010 !important;
+  color: var(--amethyst-wallpaper-ink);
+  --amethyst-text-shadow-color: var(--amethyst-wallpaper-shadow);
+  --spice-text: var(--amethyst-wallpaper-ink);
+  --spice-rgb-text: var(--amethyst-wallpaper-ink-rgb);
+  --spice-subtext: var(--amethyst-wallpaper-subtext);
+  --spice-rgb-subtext: var(--amethyst-wallpaper-subtext-rgb);
+  --spice-main: var(--amethyst-wallpaper-surface);
+  --spice-sidebar: var(--amethyst-wallpaper-surface);
+  --spice-main-elevated: var(--amethyst-wallpaper-raised);
+  --spice-card: var(--amethyst-wallpaper-raised);
+  --spice-player: var(--amethyst-wallpaper-surface);
+  --spice-button-active: rgb(var(--amethyst-wallpaper-link-rgb));
+  --amethyst-home-filter-surface: color-mix(in srgb, var(--amethyst-wallpaper-surface) 82%, var(--amethyst-accent));
+  --amethyst-home-card-base: var(--amethyst-wallpaper-raised);
+  --amethyst-release-opacity: 68%;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view,
+:root[data-amethyst-wallpaper] .Root__main-view .encore-base-set {
+  color-scheme: var(--amethyst-wallpaper-color-scheme);
+  --text-base: var(--amethyst-wallpaper-ink);
+  --text-subdued: var(--amethyst-wallpaper-subtext);
+  --essential-base: var(--amethyst-wallpaper-ink);
+  --essential-subdued: var(--amethyst-wallpaper-subtext);
+  --text-bright-accent: rgb(var(--amethyst-wallpaper-link-rgb));
+  --essential-bright-accent: var(--text-bright-accent);
+  --background-base: var(--amethyst-wallpaper-surface);
+  --background-elevated-base: var(--amethyst-wallpaper-raised);
+  --background-tinted-base: var(--amethyst-wallpaper-tint);
+  --background-tinted-highlight: color-mix(in srgb, var(--amethyst-wallpaper-raised) 90%, transparent);
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view
+  :is([data-testid="home-page"], [data-testid="artist-page"] .contentSpacing,
+      .main-trackList-trackListRow, .e-101111-legacy-list-row) {
+  text-shadow: 0 0 var(--amethyst-wallpaper-shadow-blur) var(--amethyst-text-shadow-color);
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view .encore-over-media-set,
+:root[data-amethyst-light-scheme] .encore-over-media-set {
+  --spice-text: #f5f5f5;
+  --spice-rgb-text: 245, 245, 245;
+  --spice-subtext: #dedede;
+  text-shadow: none;
+}
+
+.Root__main-view::before,
+.Root__main-view::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.Root__main-view::before {
+  inset: 0;
+  background: var(--amethyst-wallpaper) center / cover no-repeat;
+}
+
+.Root__main-view > .amethyst-wallpaper-video {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.Root__main-view::after {
+  inset: -18%;
+  background:
+    radial-gradient(ellipse at 68% 15%, color-mix(in srgb, var(--amethyst-glow) 72%, transparent), transparent 49%),
+    radial-gradient(ellipse at 27% 33%, color-mix(in srgb, var(--amethyst-glow) 32%, transparent), transparent 48%),
+    radial-gradient(ellipse at 83% 70%, color-mix(in srgb, var(--amethyst-glow) 18%, transparent), transparent 50%);
+  animation: amethyst-glow 22s ease-in-out infinite alternate;
+  animation-play-state: var(--amethyst-motion);
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view::after {
+  inset: 0;
+  background: #000;
+  opacity: var(--amethyst-wallpaper-dimming);
+  animation: none;
+}
+
+/* Put the shadow on the outer clipped label so its blur can extend past the text clip. */
+:root[data-amethyst-wallpaper] .Root__main-view
+  :is([data-testid="home-page"], [data-testid="artist-page"] .contentSpacing,
+      .main-trackList-trackListRow, .e-101111-legacy-list-row, .main-entityHeader-headerText)
+  :is(
+    .standalone-ellipsis-one-line, .e-101111-line-clamp, .main-card-cardMetadata,
+    .main-entityHeader-title, .playlist-playlist-playlistDescription
+  ):not(
+    .encore-over-media-set, .encore-over-media-set *, :has(img, svg, video, canvas, button, input),
+    :is(.standalone-ellipsis-one-line, .e-101111-line-clamp, .main-card-cardMetadata,
+        .main-entityHeader-title, .playlist-playlist-playlistDescription) *
+  ) {
+  text-shadow: none;
+  filter: drop-shadow(0 0 var(--amethyst-wallpaper-shadow-blur) var(--amethyst-text-shadow-color));
+}
+
+@keyframes amethyst-glow {
+  from { transform: translate(-5%, -3%) scale(1); opacity: .76; }
+  to { transform: translate(7%, 4%) scale(1.13); opacity: .98; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Root__main-view::after { animation: none; }
+}
+
+.Root__main-view :is(.main-view-container, .main-view-container__scroll-node, .main-view-container__scroll-node-child) {
+  background-color: transparent !important;
+}
+
+.Root__main-view :is(.main-home-homeHeader, .main-actionBarBackground-background, .main-entityHeader-backgroundColor) {
+  background: transparent !important;
+}
+
+.Root__main-view [data-testid="artist-page"] :has(> .contentSpacing):has([data-testid="action-bar"]) {
+  background-color: var(--amethyst-main);
+}
+
+.Root__main-view [data-testid="artist-page"] .playlist-playlist-actionBarBackground-background {
+  background: transparent !important;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view [data-testid="artist-page"]
+  :has(> .contentSpacing):has([data-testid="action-bar"]),
+:root[data-amethyst-wallpaper] .Root__main-view :is([data-testid="playlist-page"], [data-testid="album-page"])
+  :is(.playlist-playlist-playlistContent, .playlist-playlist-actionBarBackground-background),
+:root[data-amethyst-wallpaper] .Root__main-view [data-testid="playlist-page"] .playlist-playlist-mixingBackground::after,
+:root[data-amethyst-wallpaper] .Root__main-view:has(:is([data-testid="playlist-page"], [data-testid="artist-page"])
+  .main-entityHeader-withBackgroundImage)
+  [data-testid="overscroll-background"],
+:root[data-amethyst-wallpaper] .Root__main-view:has(:is([data-testid="playlist-page"], [data-testid="artist-page"])
+  .main-entityHeader-withBackgroundImage)
+  [data-testid="background-image"] + div::after {
+  background: transparent !important;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view:has(:is([data-testid="playlist-page"], [data-testid="artist-page"])
+  .main-entityHeader-withBackgroundImage) {
+  timeline-scope: --amethyst-entity-banner;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view :is([data-testid="playlist-page"], [data-testid="artist-page"])
+  .main-entityHeader-withBackgroundImage {
+  view-timeline-name: --amethyst-entity-banner;
+  view-timeline-inset: 0;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view:has(:is([data-testid="playlist-page"], [data-testid="artist-page"])
+  .main-entityHeader-withBackgroundImage)
+  :has(> [data-testid="background-image"]) {
+  animation: amethyst-entity-banner-scroll auto linear both;
+  animation-timeline: --amethyst-entity-banner;
+  animation-range: exit-crossing 0% exit-crossing 100%;
+}
+
+@keyframes amethyst-entity-banner-scroll {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view :is([data-testid="playlist-page"], [data-testid="album-page"], [data-testid="artist-page"]) {
+  --amethyst-header-ink-rgb: var(--amethyst-wallpaper-ink-rgb);
+  --amethyst-header-subtext-rgb: var(--amethyst-wallpaper-subtext-rgb);
+}
+
+.Root__main-view [data-testid="artist-page"] .main-entityHeader-withBackgroundImage,
+:root[data-amethyst-wallpaper] .Root__main-view :is([data-testid="playlist-page"], [data-testid="album-page"])
+  .main-entityHeader-withBackgroundImage {
+  --amethyst-header-ink-rgb: 245, 245, 245;
+  --amethyst-header-subtext-rgb: 235, 235, 235;
+  --amethyst-text-shadow-color: #000e;
+}
+
+.Root__main-view [data-testid="artist-page"] .main-entityHeader-withBackgroundImage .main-entityHeader-headerText,
+:root[data-amethyst-wallpaper] .Root__main-view :is([data-testid="playlist-page"], [data-testid="album-page"], [data-testid="artist-page"])
+  .main-entityHeader-headerText {
+  --spice-rgb-text: var(--amethyst-header-ink-rgb);
+  --spice-rgb-subtext: var(--amethyst-header-subtext-rgb);
+  --spice-text: rgb(var(--spice-rgb-text));
+  --spice-subtext: rgb(var(--spice-rgb-subtext));
+  --text-base: var(--spice-text);
+  --text-subdued: var(--spice-subtext);
+  --essential-base: var(--spice-text);
+  --essential-subdued: var(--spice-subtext);
+  color: var(--spice-text);
+  text-shadow: 0 0 var(--amethyst-wallpaper-shadow-blur) var(--amethyst-text-shadow-color);
+}
+
+.Root__main-view [data-testid="artist-page"] .main-entityHeader-withBackgroundImage
+  .main-entityHeader-headerText :is(.main-entityHeader-metaData, [style*="--text-subdued"]),
+:root[data-amethyst-wallpaper] .Root__main-view :is([data-testid="playlist-page"], [data-testid="album-page"], [data-testid="artist-page"])
+  .main-entityHeader-headerText :is(.main-entityHeader-metaData, [style*="--text-subdued"]) {
+  --text-base: var(--spice-text) !important;
+  --text-subdued: var(--spice-subtext) !important;
+}
+
+.Root__main-view .main-home-filterChipsContainer .main-home-filterChipsSection {
+  background-color: var(--amethyst-home-filter-surface);
+}
+
+.Root__main-view .main-home-filterChipsContainer .main-home-filterChipsSection::after {
+  background-color: transparent;
+}
+
+.Root__main-view .main-topBar-container:has(.main-entityHeader-topbarTitle) > .main-topBar-background,
+.Root__main-view .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h {
+  background-color: var(--amethyst-sticky-surface);
+}
+
+.Root__main-view .main-topBar-container:has(.main-entityHeader-topbarTitle) > .main-topBar-background::after,
+.Root__main-view .main-topBar-container:has(.main-entityHeader-topbarTitle) > .main-topBar-background > .main-topBar-overlay {
+  background: transparent;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view
+  .main-topBar-container:has(.main-entityHeader-topbarContent:not(.main-entityHeader-topbarContentFadeIn) .main-entityHeader-topbarTitle)
+  > .main-topBar-background {
+  opacity: 0 !important;
+}
+
+.Root__main-view .main-topBar-container .main-entityHeader-topbarTitle,
+.Root__main-view .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h {
+  --spice-text: var(--amethyst-sticky-ink);
+}
+
+.Root__main-view .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h {
+  --text-base: var(--amethyst-sticky-ink);
+  --text-subdued: var(--amethyst-sticky-ink);
+  border-bottom-color: color-mix(in srgb, var(--amethyst-sticky-ink) 18%, transparent);
+  box-shadow: none;
+}
+
+[data-testid="home-page"] [data-shelf="carousel"] .search-searchCategory-contentArea {
+  --carousel-start-chevron-gradient: var(--amethyst-carousel-edge);
+  --carousel-end-chevron-gradient: var(--amethyst-carousel-edge);
+}
+
+.Root__main-view [data-testid="home-page"] {
+  --amethyst-release-surface: color-mix(in srgb, var(--amethyst-home-card-base) var(--amethyst-release-opacity), transparent);
+  --amethyst-home-card-hover: color-mix(in srgb, color-mix(in srgb, var(--amethyst-home-card-base) 84%, var(--amethyst-accent)) 88%, transparent);
+  --amethyst-home-card-press: color-mix(in srgb, color-mix(in srgb, var(--amethyst-home-card-base) 76%, var(--amethyst-accent)) 94%, transparent);
+}
+
+.Root__main-view [data-testid="home-page"] .main-gridContainer-fixedShelf [class*="_card-container_"] {
+  background-color: var(--amethyst-release-surface);
+}
+
+.Root__main-view [data-testid="home-page"] :is(.main-card-cardContainer, .main-card-card:not(.main-card-cardContainer *), .main-gridContainer-fixedShelf [class*="_card-container_"]):is(:hover, :focus-within, [data-context-menu-open="true"]) {
+  background-color: var(--amethyst-home-card-hover);
+}
+
+.Root__main-view [data-testid="home-page"] :is(.main-card-cardContainer, .main-card-card:not(.main-card-cardContainer *), .main-gridContainer-fixedShelf [class*="_card-container_"]):active {
+  background-color: var(--amethyst-home-card-press);
+}
+
+.Root__main-view [data-testid="home-page"] :is(.main-card-cardContainer, .main-card-card:not(.main-card-cardContainer *), .main-gridContainer-fixedShelf [class*="_card-container_"])::after {
+  background-color: transparent;
+}
+
+.Root__nav-bar,
+.Root__right-sidebar {
+  background-color: var(--amethyst-panel) !important;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--amethyst-border);
+}
+
+.Root__nav-bar :is(.main-yourLibraryX-library, .main-yourLibraryX-libraryContainer),
+.Root__right-sidebar .main-nowPlayingView-container {
+  background-color: transparent !important;
+}
+
+.Root__right-sidebar [data-npv-root] {
+  --background-base: var(--amethyst-panel);
+  --background-elevated-base: var(--amethyst-panel-raised);
+  --background-elevated-highlight: var(--amethyst-panel-hover);
+  --section-background-base: var(--amethyst-panel-raised);
+  --text-base: var(--amethyst-text);
+  --text-subdued: var(--amethyst-subtext);
+}
+
+.Root__right-sidebar [data-testid="lyrics-npv-section"] {
+  --lyrics-color-background: var(--amethyst-panel-raised) !important;
+  --lyrics-color-active: var(--amethyst-text) !important;
+  --lyrics-color-inactive: var(--amethyst-subtext) !important;
+  --lyrics-color-passed: var(--amethyst-subtext) !important;
+}
+
+.Root__right-sidebar [data-npv-root] .main-nowPlayingView-nowPlayingWidget {
+  position: relative;
+  border-radius: var(--amethyst-cover-corner-radius);
+}
+
+.Root__right-sidebar [data-npv-root] .main-nowPlayingView-nowPlayingWidget::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 calc(var(--amethyst-cover-glow-radius) * .55) 3px color-mix(in srgb, var(--amethyst-cover-glow) 78%, transparent),
+    0 0 var(--amethyst-cover-glow-radius) 7px color-mix(in srgb, var(--amethyst-cover-glow) 48%, transparent);
+  opacity: .36;
+  pointer-events: none;
+}
+
+.amethyst-cover-visualizer {
+  position: absolute;
+  z-index: 1;
+  inset: calc(-1 * var(--amethyst-cover-glow-reach));
+  width: calc(100% + 2 * var(--amethyst-cover-glow-reach));
+  height: calc(100% + 2 * var(--amethyst-cover-glow-reach));
+  color: var(--amethyst-cover-glow);
+  filter: blur(var(--amethyst-cover-glow-blur));
+  opacity: .78;
+  pointer-events: none;
+}
+
+.Root__now-playing-bar {
+  background: linear-gradient(100deg, var(--amethyst-panel), var(--amethyst-chrome) 58%, var(--amethyst-panel-raised)) !important;
+  box-shadow: inset 0 1px var(--amethyst-border);
+}
+
+.Root__globalNav {
+  background-color: var(--amethyst-chrome);
+}
+
+.Root__globalNav .main-globalNav-searchInputContainer {
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--amethyst-border);
+}
+
+.Root__top-container :is([data-testid="play-button"], [data-testid="control-button-playpause"]) [data-encore-id="buttonPrimaryInner"],
+.Root__top-container [data-testid="control-button-playpause"] {
+  background-color: var(--amethyst-control) !important;
+  color: var(--amethyst-accent-ink) !important;
+}
+
+.Root__top-container .encore-bright-accent-set,
+.Root__top-container .encore-dark-theme .encore-bright-accent-set {
+  --background-base: var(--amethyst-control);
+  --background-highlight: var(--amethyst-control);
+  --background-press: var(--amethyst-control);
+  --background-elevated-base: var(--amethyst-control);
+  --background-elevated-highlight: var(--amethyst-control);
+  --background-elevated-press: var(--amethyst-control);
+  --text-base: var(--amethyst-accent-ink);
+  --text-subdued: var(--amethyst-accent-ink);
+  --essential-base: var(--amethyst-accent-ink);
+  --essential-subdued: var(--amethyst-accent-ink);
+}
+
+.Root__top-container .x-progressBar-progressFillColor {
+  background-color: var(--amethyst-control) !important;
+}
+
+.amethyst-toolbar-button {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--amethyst-panel-raised);
+  color: var(--amethyst-text);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.main-globalNav-historyButtonsWrapper > .custom-navlinks-scrollable_container + .amethyst-palette-button,
+.main-globalNav-historyButtonsWrapper > .amethyst-palette-button + .amethyst-wallpaper-button {
+  margin-inline-start: -16px;
+}
+
+.amethyst-toolbar-button:hover {
+  background: color-mix(in srgb, var(--amethyst-panel-raised) 85%, var(--amethyst-accent));
+}
+
+.amethyst-palette-button::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: conic-gradient(#fd8c9f, #f8d78e, #8ee6b2, #79cbf4, #c59df7, #fd8c9f);
+  box-shadow: inset 0 0 0 1px #ffffff38;
+}
+
+.amethyst-wallpaper-button::before {
+  content: "";
+  box-sizing: border-box;
+  width: 21px;
+  height: 17px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 72% 29%, currentColor 0 1.4px, transparent 1.8px),
+    linear-gradient(140deg, transparent 52%, currentColor 53% 62%, transparent 63%) bottom left / 13px 10px no-repeat,
+    linear-gradient(43deg, transparent 46%, currentColor 48% 58%, transparent 60%) bottom right / 12px 9px no-repeat;
+}
+
+.amethyst-toolbar-popover {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(288px, calc(100vw - 24px));
+  max-height: calc(100vh - 84px);
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 16px;
+  background: var(--amethyst-panel-raised);
+  color: var(--amethyst-text);
+  color-scheme: var(--amethyst-color-scheme);
+  box-shadow: 0 10px 36px #0009;
+  -webkit-app-region: no-drag;
+}
+
+.amethyst-palette-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.amethyst-toolbar-popover h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.amethyst-palette-header input {
+  width: 32px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.amethyst-palette-field {
+  position: relative;
+  height: 148px;
+  overflow: hidden;
+  border-radius: 8px;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent),
+    hsl(var(--amethyst-picker-hue, 270) 100% 50%);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.amethyst-palette-field span {
+  position: absolute;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--amethyst-accent);
+  box-shadow: 0 0 0 1px #0009;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.amethyst-palette-hue {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin: 16px 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+  cursor: ew-resize;
+}
+
+.amethyst-palette-hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: hsl(var(--amethyst-picker-hue, 270) 100% 50%);
+  box-shadow: 0 0 0 1px #0009;
+}
+
+.amethyst-palette .amethyst-auto-accent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.amethyst-auto-accent input {
+  accent-color: var(--amethyst-control);
+}
+
+.amethyst-palette-field[inert],
+.amethyst-palette-hue:disabled {
+  cursor: default;
+}
+
+.amethyst-palette-brightness {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--amethyst-border);
+}
+
+.amethyst-palette-brightness output {
+  color: var(--amethyst-subtext);
+  font-variant-numeric: tabular-nums;
+}
+
+.amethyst-palette-brightness input {
+  appearance: none;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 10px;
+  margin: 0;
+  border: 1px solid #888;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #000, #fff);
+  cursor: ew-resize;
+}
+
+.amethyst-palette-brightness input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: color-mix(in srgb, #000, #fff var(--amethyst-interface-brightness));
+  box-shadow: 0 0 0 1px #333;
+}
+
+.amethyst-palette-status {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.amethyst-toolbar-button:focus-visible,
+.amethyst-toolbar-popover :focus-visible {
+  outline: 2px solid var(--amethyst-text);
+  outline-offset: 3px;
+}
+
+.amethyst-wallpaper .amethyst-wallpaper-dimming {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--amethyst-border);
+}
+
+.amethyst-wallpaper-dimming output {
+  min-width: 4ch;
+  color: var(--amethyst-subtext);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.amethyst-wallpaper input[type="range"] {
+  width: 44%;
+  accent-color: var(--amethyst-control);
+}
+
+.amethyst-wallpaper .amethyst-wallpaper-status {
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.amethyst-settings {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 24px;
+  overflow: auto;
+  background: var(--amethyst-panel-raised);
+  color: var(--amethyst-text);
+  border: 1px solid var(--amethyst-border);
+  border-radius: 18px;
+  box-shadow: 0 20px 70px #000c;
+  font: inherit;
+  color-scheme: var(--amethyst-color-scheme);
+}
+
+.amethyst-settings::backdrop {
+  background: #000b;
+}
+
+.amethyst-settings h2 {
+  margin: 0 0 14px;
+  font-size: 24px;
+}
+
+.amethyst-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--amethyst-border);
+}
+
+.amethyst-settings input {
+  accent-color: var(--amethyst-control);
+}
+
+.amethyst-settings input[type="color"] {
+  width: 44px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 6px;
+}
+
+.amethyst-settings input[type="range"] {
+  width: min(160px, 42%);
+}
+
+.amethyst-settings p {
+  margin: 14px 0 0;
+  color: var(--amethyst-subtext);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.amethyst-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.amethyst-settings-actions button {
+  padding: 9px 13px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 999px;
+  background: var(--amethyst-panel);
+  color: var(--amethyst-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.amethyst-settings-actions button:hover {
+  background: var(--amethyst-panel-hover);
+}
+
+.amethyst-settings-actions button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.amethyst-settings :focus-visible {
+  outline: 2px solid var(--amethyst-text);
+  outline-offset: 3px;
+}
+
+@supports (color: contrast-color(white)) {
+  :root,
+  :root[data-amethyst-light-scheme] {
+    --spice-text: contrast-color(var(--amethyst-panel));
+    --spice-subtext: var(--spice-text);
+  }
+
+  .Root__globalNav,
+  .Root__now-playing-bar,
+  :root:not([data-amethyst-wallpaper]) .Root__main-view {
+    --spice-text: contrast-color(var(--amethyst-text-surface));
+    --spice-subtext: var(--spice-text);
+    --text-base: var(--spice-text);
+    --text-subdued: var(--spice-subtext);
+    --essential-base: var(--spice-text);
+    --essential-subdued: var(--spice-subtext);
+  }
+
+  .Root__globalNav,
+  .Root__now-playing-bar {
+    --amethyst-text-surface: var(--amethyst-chrome);
+  }
+
+  :root:not([data-amethyst-wallpaper]) .Root__main-view {
+    --amethyst-text-surface: var(--amethyst-main);
+  }
+
+  .Root__right-sidebar [data-testid="lyrics-npv-section"],
+  .amethyst-toolbar-popover,
+  .amethyst-settings {
+    --amethyst-text: contrast-color(var(--amethyst-panel-raised));
+    --amethyst-subtext: var(--amethyst-text);
+  }
+
+  .amethyst-toolbar-button {
+    color: contrast-color(var(--amethyst-panel-raised));
+  }
+
+  .amethyst-settings-actions button {
+    color: contrast-color(var(--amethyst-panel));
+  }
+}
