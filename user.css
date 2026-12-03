@@ -216,14 +216,15 @@
 /* Put the shadow on the outer clipped label so its blur can extend past the text clip. */
 :root[data-amethyst-wallpaper] .Root__main-view
   :is([data-testid="home-page"], [data-testid="artist-page"] .contentSpacing,
-      .main-trackList-trackListRow, .e-101111-legacy-list-row, .main-entityHeader-headerText)
+      .artist-artistDiscography-headerContainer, .main-trackList-trackListRow,
+      .e-101111-legacy-list-row, .main-entityHeader-headerText)
   :is(
     .standalone-ellipsis-one-line, .e-101111-line-clamp, .main-card-cardMetadata,
-    .main-entityHeader-title, .playlist-playlist-playlistDescription
+    .main-entityHeader-title, .playlist-playlist-playlistDescription, .artist-artistDiscography-headerTitle
   ):not(
     .encore-over-media-set, .encore-over-media-set *, :has(img, svg, video, canvas, button, input),
     :is(.standalone-ellipsis-one-line, .e-101111-line-clamp, .main-card-cardMetadata,
-        .main-entityHeader-title, .playlist-playlist-playlistDescription) *
+        .main-entityHeader-title, .playlist-playlist-playlistDescription, .artist-artistDiscography-headerTitle) *
   ) {
   text-shadow: none;
   filter: drop-shadow(0 0 var(--amethyst-wallpaper-shadow-blur) var(--amethyst-text-shadow-color));
@@ -252,6 +253,33 @@
 
 .Root__main-view [data-testid="artist-page"] .playlist-playlist-actionBarBackground-background {
   background: transparent !important;
+}
+
+.Root__main-view [data-testid="artist-page"] .artist-artistDiscography-headerContainer {
+  background-color: var(--amethyst-main);
+}
+
+.Root__main-view [data-testid="artist-page"] .artist-artistDiscography-topBarScrolled {
+  background-color: var(--amethyst-sticky-surface);
+  box-shadow: none;
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view [data-testid="artist-page"] .artist-artistDiscography-headerContainer {
+  background: transparent;
+  text-shadow: 0 0 var(--amethyst-wallpaper-shadow-blur) var(--amethyst-text-shadow-color);
+}
+
+:root[data-amethyst-wallpaper] .Root__main-view [data-testid="artist-page"] .artist-artistDiscography-topBar > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-end: auto;
+  padding: 3px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 8px;
+  background-color: var(--amethyst-sticky-surface);
+  color: var(--amethyst-sticky-ink);
 }
 
 :root[data-amethyst-wallpaper] .Root__main-view [data-testid="artist-page"]
