@@ -1,5 +1,6 @@
 (() => {
   const storageKey = "amethyst:settings:v1";
+  const presetPrefix = "preset:";
   const menuName = "Amethyst · Оформление";
   const defaultSettings = {
     accent: "#c5a3f6",
@@ -7,6 +8,7 @@
     brightness: 0,
     dimming: 35,
     motion: true,
+    wallpaperPreset: "",
     image: "",
     imageName: "",
   };
@@ -32,6 +34,9 @@
       settings.dimming = 100 - saved.opacity;
     }
     if (saved && typeof saved.motion === "boolean") settings.motion = saved.motion;
+    if (typeof saved?.wallpaperPreset === "string" && saved.wallpaperPreset.startsWith(presetPrefix)) {
+      settings.wallpaperPreset = saved.wallpaperPreset;
+    }
     if (saved && typeof saved.image === "string" && imageData.test(saved.image)) {
       settings.image = saved.image;
       settings.imageName = typeof saved.imageName === "string" ? saved.imageName : "";
@@ -413,12 +418,15 @@
   }
 
   function createWallpaper(file) {
-    return { url: URL.createObjectURL(file), name: file.name, video: file.type.startsWith("video/"), local: true };
+    return { file, url: URL.createObjectURL(file), name: file.name, video: file.type.startsWith("video/"), local: true };
   }
 
   async function restoreWallpaper() {
     try {
-      const file = await wallpaperTransaction("readonly", (store) => store.get(wallpaperKey));
+      const preset = settings.wallpaperPreset
+        ? await wallpaperTransaction("readonly", (store) => store.get(settings.wallpaperPreset))
+        : undefined;
+      const file = preset ? preset.file : await wallpaperTransaction("readonly", (store) => store.get(wallpaperKey));
       if (file !== undefined) showWallpaper(file ? createWallpaper(file) : null);
     } catch (error) {
       console.warn("Amethyst: could not read wallpaper", error);
@@ -590,6 +598,9 @@
         }
       }
       await wallpaperTransaction("readwrite", (store) => store.put(file, wallpaperKey));
+      if (settings.wallpaperPreset && !saveSettings({ wallpaperPreset: "", image: "", imageName: "" })) {
+        throw new Error("Could not save the selected wallpaper");
+      }
       showWallpaper(next);
       wallpaperError = "";
       if (settings.image) saveSettings({ image: "", imageName: "" });
@@ -601,6 +612,49 @@
       wallpaperBusy = false;
       wallpaperUpdates.dispatchEvent(new Event("change"));
     }
+  }
+
+  function readPresets() {
+    const range = IDBKeyRange.bound(presetPrefix, "preset;", false, true);
+    return wallpaperTransaction("readonly", (store) => store.getAll(range));
+  }
+
+  async function savePreset(name) {
+    const { accent, autoAccent, brightness, dimming, motion } = settings;
+    const current = wallpaper;
+    let file = current?.file ?? null;
+    if (current && !file) {
+      const [header, data] = current.url.split(",");
+      const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+      file = new File([bytes], current.name || "Обои", { type: header.slice(5, header.indexOf(";")) });
+    }
+    const id = presetPrefix + name.normalize("NFC").toLowerCase();
+    const preset = {
+      id, name, color: displayedAccent() || accent, file,
+      appearance: { accent, autoAccent, brightness, dimming, motion },
+    };
+    await wallpaperTransaction("readwrite", (store) => store.add(preset, id));
+  }
+
+  async function applyPreset(id) {
+    const preset = await wallpaperTransaction("readonly", (store) => store.get(id));
+    if (!preset) throw new Error("Preset is missing");
+    const next = preset.file ? createWallpaper(preset.file) : null;
+    if (!saveSettings({ ...preset.appearance, wallpaperPreset: id, image: "", imageName: "" })) {
+      if (next) URL.revokeObjectURL(next.url);
+      throw new Error("Could not save the applied preset");
+    }
+    wallpaperError = "";
+    showWallpaper(next);
+    applySettings();
+  }
+
+  async function deletePreset(id) {
+    if (settings.wallpaperPreset === id) {
+      await wallpaperTransaction("readwrite", (store) => store.put(wallpaper?.file ?? null, wallpaperKey));
+      if (!saveSettings({ wallpaperPreset: "" })) throw new Error("Could not keep the active wallpaper");
+    }
+    await wallpaperTransaction("readwrite", (store) => store.delete(id));
   }
 
   const wallpaperControls = `
@@ -816,6 +870,96 @@
     return { button, panel };
   }
 
+  function bindPresetControls(palette, onApply) {
+    const form = palette.querySelector(".amethyst-preset-form");
+    const nameInput = form.querySelector("input");
+    const saveButton = form.querySelector("button");
+    const list = palette.querySelector(".amethyst-preset-list");
+    const status = palette.querySelector(".amethyst-preset-status");
+
+    function showStatus(message) {
+      status.textContent = message;
+      status.hidden = !message;
+    }
+
+    function syncButtons() {
+      saveButton.disabled = wallpaperBusy;
+      for (const button of list.querySelectorAll("button")) button.disabled = wallpaperBusy;
+    }
+
+    async function runAction(action, success, failure) {
+      if (wallpaperBusy) return;
+      wallpaperBusy = true;
+      wallpaperUpdates.dispatchEvent(new Event("change"));
+      showStatus("");
+      try {
+        await action();
+        showStatus(success);
+      } catch (error) {
+        showStatus(error?.name === "ConstraintError" ? "Пресет с таким именем уже есть." : failure);
+        console.warn("Amethyst: preset action failed", error);
+      } finally {
+        wallpaperBusy = false;
+        wallpaperUpdates.dispatchEvent(new Event("change"));
+      }
+    }
+
+    async function renderList() {
+      const presets = await readPresets();
+      list.replaceChildren(...presets.map(({ id, name, color, appearance }) => {
+        const row = document.createElement("li");
+        const apply = document.createElement("button");
+        apply.type = "button";
+        apply.className = "amethyst-preset-apply";
+        apply.title = name;
+        const swatch = document.createElement("span");
+        swatch.className = "amethyst-preset-swatch";
+        swatch.style.backgroundColor = color || appearance.accent;
+        swatch.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = name;
+        apply.append(swatch, label);
+        apply.addEventListener("click", () => runAction(async () => {
+          await applyPreset(id);
+          onApply();
+        }, `Применён «${name}».`, "Не удалось применить пресет."));
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "amethyst-preset-remove";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", `Удалить пресет «${name}»`);
+        remove.title = remove.getAttribute("aria-label");
+        remove.addEventListener("click", () => runAction(async () => {
+          await deletePreset(id);
+          await renderList();
+          nameInput.focus();
+        }, `Удалён «${name}».`, "Не удалось удалить пресет."));
+        row.append(apply, remove);
+        return row;
+      }));
+      list.hidden = presets.length === 0;
+      syncButtons();
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) {
+        showStatus("Введи название пресета.");
+        return;
+      }
+      runAction(async () => {
+        await savePreset(name);
+        nameInput.value = "";
+        await renderList();
+      }, `Сохранён «${name}».`, "Не удалось сохранить пресет.");
+    });
+    wallpaperUpdates.addEventListener("change", syncButtons);
+    syncButtons();
+    renderList().catch(() => showStatus("Не удалось загрузить пресеты."));
+  }
+
   function createPaletteButton() {
     const { button, panel: palette } = createToolbarPopover("amethyst-palette", "Цветовая схема", "Цветовая схема Amethyst");
     palette.innerHTML = `
@@ -831,7 +975,16 @@
         <output data-interface-brightness-value aria-hidden="true"></output>
         <input type="range" min="0" max="100" step="1" data-interface-brightness>
       </label>
-      <p class="amethyst-palette-status" role="status" hidden></p>`;
+      <p class="amethyst-palette-status" role="status" hidden></p>
+      <section class="amethyst-presets" aria-labelledby="amethyst-presets-title">
+        <h3 id="amethyst-presets-title">Пресеты</h3>
+        <ul class="amethyst-preset-list" hidden></ul>
+        <form class="amethyst-preset-form">
+          <input type="text" maxlength="48" placeholder="Название" aria-label="Название пресета" autocomplete="off" required>
+          <button type="submit">Сохранить</button>
+        </form>
+        <p class="amethyst-preset-status" role="status" hidden></p>
+      </section>`;
 
     const field = palette.querySelector(".amethyst-palette-field");
     const marker = field.firstElementChild;
@@ -839,7 +992,7 @@
     const colorInput = palette.querySelector('input[type="color"]');
     const brightnessInput = palette.querySelector("[data-interface-brightness]");
     const brightnessValue = palette.querySelector("[data-interface-brightness-value]");
-    const status = palette.querySelector('[role="status"]');
+    const status = palette.querySelector(".amethyst-palette-status");
     let accent = settings.accent;
     let brightness = settings.brightness;
     let hsv = accentToHsv(accent, 270);
@@ -925,6 +1078,7 @@
     });
     brightnessInput.addEventListener("change", commitPalette);
     bindAutoAccent(palette, status, renderColor);
+    bindPresetControls(palette, restorePalette);
 
     palette.addEventListener("beforetoggle", (event) => {
       if (event.newState === "open") {

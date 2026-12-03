@@ -707,6 +707,95 @@
   font-size: 13px;
 }
 
+.amethyst-presets {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--amethyst-border);
+}
+
+.amethyst-presets h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.amethyst-preset-list {
+  max-height: 132px;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.amethyst-preset-list li,
+.amethyst-preset-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.amethyst-preset-list li + li {
+  margin-top: 4px;
+}
+
+.amethyst-presets :is(input, button) {
+  min-width: 0;
+  min-height: 32px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.amethyst-presets input::placeholder {
+  color: var(--amethyst-subtext);
+  opacity: .75;
+}
+
+.amethyst-presets button {
+  cursor: pointer;
+}
+
+.amethyst-presets button:hover:enabled {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+
+.amethyst-presets button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.amethyst-preset-apply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.amethyst-preset-apply span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amethyst-preset-swatch {
+  flex: 0 0 11px;
+  height: 11px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 50%;
+}
+
+.amethyst-preset-remove {
+  width: 32px;
+}
+
+.amethyst-preset-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .amethyst-toolbar-button:focus-visible,
 .amethyst-toolbar-popover :focus-visible {
   outline: 2px solid var(--amethyst-text);
