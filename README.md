@@ -12,6 +12,8 @@ $setup = Join-Path ([IO.Path]::GetTempPath()) ("Amethyst-Setup-" + [guid]::NewGu
 
 Установщик добавит недостающие Spotify и Spicetify через WinGet, скачает и проверит архив последнего релиза и применит тему. При первой установке Spotify войди в аккаунт, оставь клиент открытым минимум минуту и нажми Enter в окне установщика. Повторный запуск обновляет тему с сохранением обоев, палитры и пресетов. [Первый запуск Spotify и Spicetify](https://spicetify.app/docs/getting-started)
 
+После успешной быстрой установки или обновления откроется канал [Q-Tunnel NEWS](https://t.me/QTunnel_news).
+
 Если Spotify и Spicetify уже стоят, можно установить тему вручную. Распакуй `Amethyst-Windows.zip` и запусти `install.cmd`. [Релизы Amethyst](https://github.com/Ontario199/amethyst-spicetify/releases/latest)
 
 Кнопки выбора палитры (`Ctrl+Alt+P`) и обоев/сцен (`Ctrl+Alt+W`) появятся слева от поиска. Пауза анимации фона — `Alt+Shift+P`.

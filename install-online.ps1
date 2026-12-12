@@ -128,3 +128,10 @@ try {
     Remove-Item -LiteralPath $resolvedStaging -Recurse -Force -ErrorAction SilentlyContinue
   }
 }
+
+$channelUrl = 'https://t.me/QTunnel_news'
+try {
+  Start-Process -FilePath $channelUrl
+} catch {
+  Write-Warning "Could not open the Telegram channel. Open it at $channelUrl"
+}
