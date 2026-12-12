@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Amethyst Web",
+  "version": "0.5.0",
+  "description": "Wallpaper, appearance presets and audio-reactive cover glow for Spotify Web.",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "offscreen", "tabCapture"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Amethyst Web: свечение под музыку" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+Y" } }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://open.spotify.com/*"],
+      "css": ["user.css", "web.css"],
+      "js": ["scenes.js", "theme.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

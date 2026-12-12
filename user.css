@@ -20,6 +20,8 @@
   --amethyst-subtext: var(--spice-subtext, #c8c8c8);
   --amethyst-wallpaper: none;
   --amethyst-wallpaper-dimming: .35;
+  --amethyst-wallpaper-blur: 0px;
+  --amethyst-wallpaper-scale: 1;
   --amethyst-wallpaper-color-scheme: dark;
   --amethyst-wallpaper-ink: #f5f5f5;
   --amethyst-wallpaper-ink-rgb: 245, 245, 245;
@@ -52,6 +54,12 @@
   --amethyst-cover-glow-radius: 26px;
   --amethyst-cover-glow-reach: 24px;
   --amethyst-cover-glow-blur: 6px;
+  /* GLASS-2026-12-12: glass panels. Lower alpha = more of the background shows through. The blur is read by
+     theme.js measureFrost() too, so the shader frost and CSS backdrop-filter stay identical. */
+  --amethyst-glass-panel-alpha: 52%;
+  --amethyst-glass-bar-alpha: 60%;
+  --amethyst-glass-card-alpha: 58%;
+  --amethyst-glass-blur: 5px;
   --amethyst-cover-corner-radius: 8px;
   --amethyst-sticky-surface: var(--amethyst-panel);
   --amethyst-sticky-ink: var(--amethyst-text);
@@ -183,17 +191,63 @@
 
 .Root__main-view::before {
   inset: 0;
+  z-index: -2;
   background: var(--amethyst-wallpaper) center / cover no-repeat;
 }
 
-.Root__main-view > .amethyst-wallpaper-video {
+.Root__main-view > .amethyst-wallpaper-video,
+.Root__top-container > .amethyst-wallpaper-video {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   width: 100%;
   height: 100%;
   object-fit: cover;
   pointer-events: none;
+  contain: strict;
+}
+
+.Root__main-view > .amethyst-ascii-canvas,
+.Root__top-container > .amethyst-ascii-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+  contain: strict;
+}
+
+/* Only create a GPU blur/transform pass when wallpaperBlur > 0 */
+:root[data-amethyst-blur] .Root__main-view::before,
+:root[data-amethyst-blur] .Root__top-container::before,
+:root[data-amethyst-blur] .amethyst-wallpaper-video,
+:root[data-amethyst-blur] .amethyst-ascii-canvas {
+  filter: blur(var(--amethyst-wallpaper-blur));
+  transform: scale(var(--amethyst-wallpaper-scale));
+}
+
+.amethyst-ascii-canvas.is-fading {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Root__main-view > .amethyst-ascii-canvas,
+  .Root__top-container > .amethyst-ascii-canvas {
+    transition: none;
+  }
+}
+
+.amethyst-ascii-canvas[hidden] {
+  display: none;
+}
+
+.amethyst-wallpaper-video.amethyst-video-ascii-source {
+  width: 16px;
+  height: 16px;
+  opacity: 0;
+  z-index: -3;
 }
 
 .Root__main-view::after {
@@ -213,7 +267,7 @@
   animation: none;
 }
 
-/* Put the shadow on the outer clipped label so its blur can extend past the text clip. */
+/* Use lightweight text-shadow (zero offscreen Skia filter surfaces) for clipped labels. */
 :root[data-amethyst-wallpaper] .Root__main-view
   :is([data-testid="home-page"], [data-testid="artist-page"] .contentSpacing,
       .artist-artistDiscography-headerContainer, .main-trackList-trackListRow,
@@ -221,13 +275,8 @@
   :is(
     .standalone-ellipsis-one-line, .e-101111-line-clamp, .main-card-cardMetadata,
     .main-entityHeader-title, .playlist-playlist-playlistDescription, .artist-artistDiscography-headerTitle
-  ):not(
-    .encore-over-media-set, .encore-over-media-set *, :has(img, svg, video, canvas, button, input),
-    :is(.standalone-ellipsis-one-line, .e-101111-line-clamp, .main-card-cardMetadata,
-        .main-entityHeader-title, .playlist-playlist-playlistDescription, .artist-artistDiscography-headerTitle) *
-  ) {
-  text-shadow: none;
-  filter: drop-shadow(0 0 var(--amethyst-wallpaper-shadow-blur) var(--amethyst-text-shadow-color));
+  ):not(.encore-over-media-set, .encore-over-media-set *) {
+  text-shadow: 0 1px 3px var(--amethyst-text-shadow-color);
 }
 
 @keyframes amethyst-glow {
@@ -364,6 +413,21 @@
   background-color: transparent;
 }
 
+/* GLASS-2026-12-12: over a wallpaper or scene the strip that Spotify fades in under the home filter chips is
+   frosted glass: content scrolling under it stays visible, blurred. Only this narrow strip uses backdrop-filter. */
+:root[data-amethyst-wallpaper] .Root__main-view .main-home-filterChipsContainer .main-home-filterChipsSection {
+  background-color: color-mix(in srgb, var(--amethyst-home-filter-surface) 58%, transparent);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--amethyst-wallpaper-ink) 10%, transparent);
+}
+
+:root[data-amethyst-wallpaper][data-amethyst-perf="lite"] .Root__main-view .main-home-filterChipsContainer .main-home-filterChipsSection {
+  background-color: color-mix(in srgb, var(--amethyst-home-filter-surface) 88%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .Root__main-view .main-topBar-container:has(.main-entityHeader-topbarTitle) > .main-topBar-background,
 .Root__main-view .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h {
   background-color: var(--amethyst-sticky-surface);
@@ -471,9 +535,16 @@
   width: calc(100% + 2 * var(--amethyst-cover-glow-reach));
   height: calc(100% + 2 * var(--amethyst-cover-glow-reach));
   color: var(--amethyst-cover-glow);
-  filter: blur(var(--amethyst-cover-glow-blur));
+  /* PERF-2026-12-12: blur is applied while drawing a half-resolution bitmap (theme.js drawCoverGlow),
+     not as a CSS filter that the compositor re-ran on every glow frame. */
   opacity: .78;
   pointer-events: none;
+  contain: strict;
+}
+
+/* PERF-2026-12-12 rollback switch "glow" (amethyst:perf-off): the previous CSS blur. */
+:root[data-amethyst-css-glow-blur] .amethyst-cover-visualizer {
+  filter: blur(var(--amethyst-cover-glow-blur));
 }
 
 .Root__now-playing-bar {
@@ -560,12 +631,108 @@
     linear-gradient(43deg, transparent 46%, currentColor 48% 58%, transparent 60%) bottom right / 12px 9px no-repeat;
 }
 
+/* QAdBlock: shield button and control panel (theme.js createAdblockButton) */
+.main-globalNav-historyButtonsWrapper > .amethyst-wallpaper-button + .amethyst-adblock-button {
+  margin-inline-start: -16px;
+}
+
+.amethyst-adblock-button::before {
+  content: "";
+  width: 17px;
+  height: 20px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 16%, 100% 52%, 86% 76%, 50% 100%, 14% 76%, 0 52%, 0 16%);
+  opacity: .55;
+}
+
+.amethyst-adblock-button[data-adblock="on"]::before,
+.amethyst-adblock-button[data-adblock="idle"]::before {
+  opacity: 1;
+}
+
+.amethyst-adblock-button[data-adblock="on"]::before {
+  background: var(--amethyst-accent);
+}
+
+.amethyst-adblock-version {
+  color: var(--amethyst-subtext);
+  font-size: 11px;
+}
+
+.amethyst-adblock-state {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--amethyst-panel) 82%, var(--amethyst-accent));
+  color: var(--amethyst-text);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.amethyst-adblock-layers {
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+
+.amethyst-adblock-layers legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--amethyst-subtext);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.amethyst-adblock-layer span {
+  display: grid;
+  gap: 1px;
+}
+
+.amethyst-adblock-layer small {
+  color: var(--amethyst-subtext);
+  font-size: 11px;
+}
+
+.amethyst-adblock-layer:has(input:disabled) {
+  opacity: .5;
+}
+
+.amethyst-adblock-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.amethyst-adblock-stats div {
+  padding: 6px 8px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--amethyst-panel) 90%, var(--amethyst-text));
+}
+
+.amethyst-adblock-stats dt {
+  color: var(--amethyst-subtext);
+  font-size: 11px;
+}
+
+.amethyst-adblock-stats dd {
+  margin: 0;
+  color: var(--amethyst-text);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .amethyst-toolbar-popover {
   position: fixed;
   inset: auto;
+  top: var(--amethyst-popover-top, 72px);
   box-sizing: border-box;
   width: min(288px, calc(100vw - 24px));
-  max-height: calc(100vh - 84px);
+  max-height: calc(100vh - var(--amethyst-popover-top, 72px) - 12px);
   margin: 0;
   padding: 14px;
   overflow: auto;
@@ -575,6 +742,7 @@
   color: var(--amethyst-text);
   color-scheme: var(--amethyst-color-scheme);
   box-shadow: 0 10px 36px #0009;
+  contain: layout style paint;
   -webkit-app-region: no-drag;
 }
 
@@ -726,7 +894,12 @@
   list-style: none;
 }
 
-.amethyst-preset-list li,
+.amethyst-preset-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+}
+
 .amethyst-preset-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -786,8 +959,14 @@
   border-radius: 50%;
 }
 
+.amethyst-preset-fav,
 .amethyst-preset-remove {
   width: 32px;
+  padding-inline: 0;
+}
+
+.amethyst-preset-fav[aria-pressed="true"] {
+  color: #f5c542;
 }
 
 .amethyst-preset-status {
@@ -957,4 +1136,657 @@
   .amethyst-settings-actions button {
     color: contrast-color(var(--amethyst-panel));
   }
+}
+
+/* Recolor OFF: keep stock dark Spotify chrome while preserving wallpaper in main view */
+:root[data-amethyst-recolor-off] {
+  --amethyst-chrome: #000;
+  --amethyst-main: #121212;
+  --amethyst-panel: #121212;
+  --amethyst-panel-raised: #1f1f1f;
+  --amethyst-panel-hover: #2a2a2a;
+  --amethyst-border: #ffffff1a;
+  --spice-main: #121212;
+  --spice-sidebar: #121212;
+  --spice-player: #000;
+  --spice-card: #1f1f1f;
+  --spice-text: #f5f5f5;
+  --spice-subtext: #b3b3b3;
+  --amethyst-text: #f5f5f5;
+  --amethyst-subtext: #b3b3b3;
+}
+
+/* Glassmorphism panels: stretch active background under the whole app container */
+:root[data-amethyst-glass] .Root__top-container {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #0b0b0d !important;
+}
+
+:root[data-amethyst-glass] .Root__top-container::before,
+:root[data-amethyst-glass] .Root__top-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:root[data-amethyst-glass] .Root__top-container::before {
+  z-index: -2;
+  background: var(--amethyst-wallpaper) center / cover no-repeat;
+}
+
+:root[data-amethyst-glass] .Root__top-container::after {
+  z-index: -1;
+  background: #000;
+  opacity: var(--amethyst-wallpaper-dimming);
+}
+
+:root[data-amethyst-glass] .Root__main-view {
+  background: color-mix(in srgb, var(--amethyst-wallpaper-surface) 14%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amethyst-wallpaper-ink) 12%, transparent);
+}
+
+:root[data-amethyst-glass] .Root__main-view::before,
+:root[data-amethyst-glass] .Root__main-view::after {
+  display: none;
+}
+
+:root[data-amethyst-glass] :is(.Root__nav-bar, .Root__right-sidebar) {
+  background-color: color-mix(in srgb, var(--amethyst-panel) var(--amethyst-glass-panel-alpha), transparent) !important;
+  backdrop-filter: blur(var(--amethyst-glass-blur));
+  -webkit-backdrop-filter: blur(var(--amethyst-glass-blur));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amethyst-accent-text) 20%, #ffffff16);
+}
+
+:root[data-amethyst-glass] .Root__right-sidebar [data-npv-root] {
+  --background-base: transparent;
+  --background-elevated-base: color-mix(in srgb, var(--amethyst-panel-raised) var(--amethyst-glass-card-alpha), transparent);
+  --section-background-base: color-mix(in srgb, var(--amethyst-panel-raised) var(--amethyst-glass-card-alpha), transparent);
+}
+
+/* GLASS-2026-12-12: Spotify wraps every right-panel view (Now Playing, queue, friends) in
+   aside#Desktop_PanelContainer_Id, which paints var(--background-base) itself and in ::before and covered
+   the glass completely. The Now Playing root also rounds its corners with an 8px --spice-sidebar ring. */
+:root[data-amethyst-glass] .Root__right-sidebar #Desktop_PanelContainer_Id {
+  --background-base: transparent;
+  background-color: transparent !important;
+}
+
+:root[data-amethyst-glass] .Root__right-sidebar #Desktop_PanelContainer_Id::before {
+  background-color: transparent !important;
+}
+
+:root[data-amethyst-glass] .Root__right-sidebar [data-npv-root]::after {
+  box-shadow: none;
+}
+
+/* GLASS-2026-12-12 (found with the in-app layout report): inside .Root__right-sidebar Spotify puts
+   .Root__right-sidebar-peek with background-color: var(--background-base) — an opaque layer over the glass.
+   The lyrics card takes its colour from --lyrics-color-background (set opaque above with !important). */
+:root[data-amethyst-glass] .Root__right-sidebar :is(.Root__right-sidebar-peek, .Root__right-sidebar-overlayWrapper, .Root__right-sidebar-peekContent) {
+  background-color: transparent !important;
+}
+
+:root[data-amethyst-glass] .Root__right-sidebar [data-testid="lyrics-npv-section"] {
+  --lyrics-color-background: color-mix(in srgb, var(--amethyst-panel-raised) var(--amethyst-glass-card-alpha), transparent) !important;
+}
+
+:root[data-amethyst-glass] .Root__now-playing-bar {
+  background: color-mix(in srgb, var(--amethyst-chrome) var(--amethyst-glass-bar-alpha), transparent) !important;
+  backdrop-filter: blur(var(--amethyst-glass-blur));
+  -webkit-backdrop-filter: blur(var(--amethyst-glass-blur));
+}
+
+:root[data-amethyst-glass] .Root__globalNav {
+  background-color: color-mix(in srgb, var(--amethyst-chrome) var(--amethyst-glass-bar-alpha), transparent) !important;
+  backdrop-filter: blur(var(--amethyst-glass-blur));
+  -webkit-backdrop-filter: blur(var(--amethyst-glass-blur));
+}
+
+:root[data-amethyst-glass] .amethyst-toolbar-popover {
+  background: color-mix(in srgb, var(--amethyst-panel-raised) 86%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Unified translucent glass cards & content surfaces (ZERO per-card backdrop-filter GPU layers!) */
+:root[data-amethyst-frosted][data-amethyst-wallpaper] .Root__main-view,
+:root[data-amethyst-frosted][data-amethyst-wallpaper] .Root__main-view .encore-base-set {
+  --background-tinted-base: color-mix(in srgb, var(--amethyst-wallpaper-surface) 74%, transparent);
+  --background-tinted-highlight: color-mix(in srgb, color-mix(in srgb, var(--amethyst-wallpaper-raised) 82%, var(--amethyst-accent)) 84%, transparent);
+}
+
+:root[data-amethyst-frosted][data-amethyst-wallpaper] .Root__main-view
+  :is(
+    .main-card-cardContainer,
+    .main-card-card:not(.main-card-cardContainer *),
+    [data-testid="home-page"] .main-gridContainer-fixedShelf [class*="_card-container_"],
+    .view-homeShortcutsGrid-shortcut,
+    [data-testid="shortcut-card"]
+  ) {
+  background-color: color-mix(in srgb, var(--amethyst-wallpaper-surface) 74%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--amethyst-wallpaper-ink) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--amethyst-wallpaper-ink) 9%, transparent);
+  border-radius: 10px;
+}
+
+:root[data-amethyst-frosted][data-amethyst-wallpaper] .Root__main-view
+  :is(
+    .main-card-cardContainer,
+    .main-card-card:not(.main-card-cardContainer *),
+    [data-testid="home-page"] .main-gridContainer-fixedShelf [class*="_card-container_"],
+    .view-homeShortcutsGrid-shortcut,
+    [data-testid="shortcut-card"]
+  ):is(:hover, :focus-within, [data-context-menu-open="true"]) {
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--amethyst-wallpaper-raised) 82%, var(--amethyst-accent)) 84%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--amethyst-accent-text) 40%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--amethyst-accent-text) 28%, transparent);
+}
+
+:root[data-amethyst-frosted][data-amethyst-wallpaper] .Root__main-view
+  :is(.main-trackList-trackList, [data-testid="playlist-tracklist"]) {
+  padding: 6px 10px 10px;
+  border-radius: 14px;
+  background-color: color-mix(in srgb, var(--amethyst-wallpaper-surface) 66%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--amethyst-wallpaper-ink) 11%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--amethyst-wallpaper-ink) 7%, transparent);
+}
+
+/* PERF-2026-12-12: while the WebGL ASCII background draws the frosted area under these panels itself
+   (theme.js measureFrost + scenes.js GL_FROST_FS), CSS backdrop-filter would only re-blur it every frame. */
+:root[data-amethyst-gl-frost] :is(.Root__nav-bar, .Root__right-sidebar, .Root__now-playing-bar, .Root__globalNav) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Performance profile Lite: strip outer chrome backdrop-filter as well */
+:root[data-amethyst-perf="lite"] :is(
+  .Root__nav-bar, .Root__right-sidebar, .Root__now-playing-bar, .Root__globalNav, .amethyst-toolbar-popover
+) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root[data-amethyst-glass][data-amethyst-perf="lite"] :is(.Root__nav-bar, .Root__right-sidebar, .Root__now-playing-bar, .Root__globalNav) {
+  background-color: color-mix(in srgb, var(--amethyst-panel) 92%, transparent) !important;
+}
+
+/* Ensure HTML [hidden] always hides popover & settings elements even when styled with display:flex/grid */
+:is(.amethyst-toolbar-popover, .amethyst-settings) [hidden] {
+  display: none !important;
+}
+
+/* Palette extras: swatches, toggles, header tools */
+.amethyst-palette-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amethyst-icon-btn,
+.amethyst-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.amethyst-icon-btn {
+  width: 28px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.amethyst-icon-btn:hover:enabled,
+.amethyst-mini-btn:hover:enabled {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+
+.amethyst-mini-btn:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.amethyst-mini-btn[aria-pressed="true"] {
+  border-color: var(--amethyst-control);
+  color: var(--amethyst-accent-text);
+}
+
+.amethyst-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.amethyst-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.amethyst-swatch:hover {
+  transform: scale(1.1);
+}
+
+.amethyst-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--amethyst-panel-raised), 0 0 0 4px var(--amethyst-control);
+}
+
+.amethyst-inline-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.amethyst-inline-toggle input {
+  accent-color: var(--amethyst-control);
+}
+
+.amethyst-presets-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.amethyst-presets-head h3 {
+  margin: 0;
+}
+
+/* Wallpaper & Live Scenes popover */
+.amethyst-wallpaper {
+  width: min(352px, calc(100vw - 24px));
+}
+
+.amethyst-wallpaper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.amethyst-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amethyst-panel) 75%, transparent);
+}
+
+.amethyst-seg button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--amethyst-subtext);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.amethyst-seg button.is-active {
+  background: var(--amethyst-control);
+  color: var(--amethyst-accent-ink);
+  font-weight: 600;
+}
+
+.amethyst-dropzone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  margin-bottom: 10px;
+  border: 1.5px dashed var(--amethyst-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.amethyst-dropzone:hover,
+.amethyst-dropzone.is-dragover {
+  border-color: var(--amethyst-control);
+  background: color-mix(in srgb, var(--amethyst-accent) 12%, transparent);
+}
+
+.amethyst-dropzone-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 12px;
+  font-size: 12px;
+}
+
+.amethyst-dropzone-hint span {
+  color: var(--amethyst-subtext);
+  font-size: 11px;
+}
+
+.amethyst-dropzone-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 140px;
+}
+
+.amethyst-dropzone-preview :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.amethyst-dropzone-scrim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  pointer-events: none;
+}
+
+.amethyst-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--amethyst-border);
+  font-size: 13px;
+}
+
+.amethyst-scene-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.amethyst-scene-search {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+
+.amethyst-scene-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.amethyst-scene-filters button {
+  padding: 4px 9px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--amethyst-subtext);
+  font: inherit;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.amethyst-scene-filters button[aria-pressed="true"] {
+  border-color: var(--amethyst-control);
+  background: color-mix(in srgb, var(--amethyst-control) 18%, transparent);
+  color: var(--amethyst-text);
+}
+
+.amethyst-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 264px;
+  overflow-y: auto;
+  padding: 4px;
+  contain: layout style;
+}
+
+.amethyst-scene-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.amethyst-scene-card canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 7px;
+  border: 1px solid var(--amethyst-border);
+  background: #0c0b14;
+  opacity: .92;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.amethyst-scene-card:hover canvas,
+.amethyst-scene-card[aria-pressed="true"] canvas {
+  opacity: 1;
+}
+
+.amethyst-scene-card[aria-pressed="true"] canvas {
+  box-shadow: 0 0 0 2px var(--amethyst-panel-raised), 0 0 0 4px var(--amethyst-control);
+}
+
+.amethyst-scene-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--amethyst-control) 86%, #000);
+  color: var(--amethyst-accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.amethyst-scene-fav {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #0009;
+  color: #fff;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.amethyst-scene-card:hover .amethyst-scene-fav,
+.amethyst-scene-card:focus-within .amethyst-scene-fav,
+.amethyst-scene-fav[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.amethyst-scene-fav[aria-pressed="true"] {
+  color: #f5c542;
+}
+
+.amethyst-scene-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+
+.amethyst-scene-empty {
+  margin: 14px 0;
+  text-align: center;
+  color: var(--amethyst-subtext);
+  font-size: 12px;
+}
+
+.amethyst-ascii-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--amethyst-border);
+  font-size: 12px;
+}
+
+.amethyst-ascii-options label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.amethyst-ascii-options select {
+  padding: 3px 6px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 6px;
+  background: var(--amethyst-panel);
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.amethyst-ascii-options .amethyst-ascii-intensity,
+.amethyst-ascii-options .amethyst-inline-toggle,
+.amethyst-ascii-options .amethyst-audio-source {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.amethyst-ascii-intensity input {
+  flex: 1;
+  accent-color: var(--amethyst-control);
+}
+
+.amethyst-ascii-intensity output {
+  min-width: 3.5ch;
+  text-align: end;
+  color: var(--amethyst-subtext);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Settings dialog additions */
+.amethyst-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.amethyst-settings-head h2 {
+  margin: 0;
+}
+
+.amethyst-version-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--amethyst-border);
+  border-radius: 999px;
+  color: var(--amethyst-subtext);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.amethyst-update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--amethyst-control) 55%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--amethyst-control) 16%, transparent);
+  font-size: 12.5px;
+}
+
+.amethyst-update-banner a {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--amethyst-control);
+  color: var(--amethyst-accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.amethyst-settings h3 {
+  margin: 16px 0 4px;
+  color: var(--amethyst-subtext);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.amethyst-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--amethyst-border);
+}
+
+.amethyst-range-row output {
+  min-width: 4.5ch;
+  text-align: end;
+  color: var(--amethyst-subtext);
+  font-variant-numeric: tabular-nums;
+}
+
+.amethyst-audio-source,
+.amethyst-shortcuts-hint {
+  margin: 8px 0 0;
+  color: var(--amethyst-subtext);
+  font-size: 12px;
 }

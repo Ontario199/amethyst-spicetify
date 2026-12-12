@@ -4,3 +4,8 @@
 /native/config.json
 /.env
 /*.zip
+/dist/
+/backup-perf-*/
+/web/scenes.js
+/web/theme.js
+/web/user.css

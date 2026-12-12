@@ -1,0 +1,265 @@
+:root {
+  --amethyst-web-dark-accent: color-mix(in srgb, var(--amethyst-accent) 70%, var(--amethyst-surface-accent));
+  --amethyst-chrome-dark: color-mix(in srgb, #080808, var(--amethyst-web-dark-accent) 23%);
+  --amethyst-main-dark: color-mix(in srgb, #101010, var(--amethyst-web-dark-accent) 25%);
+  --amethyst-panel-dark: color-mix(in srgb, #141414, var(--amethyst-web-dark-accent) 29%);
+  --amethyst-raised-dark: color-mix(in srgb, #222, var(--amethyst-web-dark-accent) 34%);
+  --amethyst-web-chrome-ink: var(--amethyst-text);
+  --amethyst-web-main-ink: var(--amethyst-text);
+  --amethyst-web-panel-ink: var(--amethyst-text);
+  --amethyst-web-control-ink: var(--amethyst-text);
+}
+
+@supports (color: contrast-color(white)) {
+  :root {
+    --amethyst-web-chrome-ink: contrast-color(var(--amethyst-chrome));
+    --amethyst-web-main-ink: contrast-color(var(--amethyst-main));
+    --amethyst-web-panel-ink: contrast-color(var(--amethyst-panel));
+    --amethyst-web-control-ink: contrast-color(var(--amethyst-panel-raised));
+  }
+}
+
+.amethyst-web-tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+
+.amethyst-web-tools .amethyst-toolbar-button {
+  flex-basis: 36px;
+  width: 36px;
+  height: 36px;
+  color: var(--amethyst-web-control-ink);
+}
+
+.amethyst-visualizer-button::before {
+  content: "";
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: -5px 2px 0 -0.5px currentColor, 5px -2px 0 -0.5px currentColor;
+}
+
+.amethyst-web-tools .amethyst-visualizer-button[aria-pressed="true"] {
+  background: var(--amethyst-control);
+  color: var(--amethyst-accent-ink);
+}
+
+.amethyst-visualizer p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+:is(#main-view, .Root__main-view) > .amethyst-web-tools {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+}
+
+/* The web home gradient is an empty sibling of the home shelf section. */
+:is(#main-view, .Root__main-view) main > div:has(> [data-testid="home-page"])
+  > div:first-child:empty[style*="background-color"] {
+  background: transparent !important;
+}
+
+/* Spotify paints both the grid gaps and the padding around the player black. */
+[data-testid="root"] > :has(> #main-view):has(> #global-nav-bar),
+[data-testid="root"] > :has(> #main-view) > :has(> [data-testid="now-playing-bar"]),
+[data-testid="root"] > :has(> #main-view) > .QYUSmNvwjiwG7ViRn5mN::before,
+#global-nav-bar {
+  background-color: var(--amethyst-chrome) !important;
+}
+
+:is(#global-nav-bar, [data-testid="now-playing-bar"]),
+:is(#global-nav-bar, [data-testid="now-playing-bar"]) .encore-base-set {
+  --text-base: var(--amethyst-web-chrome-ink);
+  --text-subdued: color-mix(in srgb, var(--amethyst-web-chrome-ink) 80%, var(--amethyst-chrome));
+  --essential-base: var(--text-base);
+  --essential-subdued: var(--text-subdued);
+  --decorative-base: var(--text-base);
+  color: var(--text-base);
+}
+
+#global-nav-bar :is([data-testid="home-button"], [data-testid="search-input"]) {
+  background-color: var(--amethyst-panel-raised) !important;
+  color: var(--amethyst-web-control-ink) !important;
+}
+
+#global-nav-bar [data-testid="search-input"]::placeholder {
+  color: var(--amethyst-web-control-ink);
+  opacity: .76;
+}
+
+#global-nav-bar :is([data-testid="search-icon"], [data-testid="browse-button"], [data-testid="clear-button"]) {
+  color: var(--amethyst-web-control-ink);
+}
+
+#global-nav-bar a[href="/"] svg {
+  --encore-logo-fill-color: var(--amethyst-web-chrome-ink) !important;
+}
+
+:is(#Desktop_LeftSidebar_Id, [data-npv-root]),
+:is(#Desktop_LeftSidebar_Id, [data-npv-root]) .encore-base-set {
+  --background-base: var(--amethyst-panel);
+  --background-elevated-base: var(--amethyst-panel-raised);
+  --background-elevated-highlight: var(--amethyst-panel-hover);
+  --section-background-base: var(--amethyst-panel-raised);
+  --text-base: var(--amethyst-web-panel-ink);
+  --text-subdued: color-mix(in srgb, var(--amethyst-web-panel-ink) 80%, var(--amethyst-panel));
+  --essential-base: var(--text-base);
+  --essential-subdued: var(--text-subdued);
+}
+
+#Desktop_LeftSidebar_Id nav,
+[data-npv-root] {
+  background-color: var(--amethyst-panel) !important;
+  color: var(--amethyst-web-panel-ink);
+}
+
+[data-npv-root] [data-testid="lyrics-npv-section"] {
+  --lyrics-color-background: var(--amethyst-panel-raised) !important;
+  --lyrics-color-active: var(--amethyst-web-control-ink) !important;
+  --lyrics-color-inactive: color-mix(in srgb, var(--amethyst-web-control-ink) 77%, var(--amethyst-panel-raised)) !important;
+  --lyrics-color-passed: var(--lyrics-color-inactive) !important;
+}
+
+[data-testid="now-playing-bar"] [data-testid="progress-bar"] {
+  --bg-color: color-mix(in srgb, var(--amethyst-web-chrome-ink) 32%, transparent);
+  --mg-color: color-mix(in srgb, var(--amethyst-web-chrome-ink) 68%, transparent);
+  --fg-color: var(--amethyst-web-chrome-ink);
+  --is-active-fg-color: var(--amethyst-accent-text);
+}
+
+[data-testid="now-playing-bar"] [data-testid="progress-bar-handle"] {
+  background-color: var(--amethyst-web-chrome-ink);
+}
+
+[data-testid="now-playing-bar"] button[aria-pressed="true"] {
+  color: var(--amethyst-accent-text);
+}
+
+[data-testid="root"] :is([data-testid="play-button"], [data-testid="control-button-playpause"])
+  .e-101111-button-primary__inner {
+  background-color: var(--amethyst-control) !important;
+  color: var(--amethyst-accent-ink) !important;
+}
+
+#main-view [data-shelf="carousel"],
+#main-view [data-testid="carousel-scroller"] {
+  --carousel-start-chevron-gradient: transparent !important;
+  --carousel-end-chevron-gradient: transparent !important;
+}
+
+#main-view,
+#main-view .encore-base-set {
+  --text-base: var(--amethyst-web-main-ink);
+  --text-subdued: color-mix(in srgb, var(--amethyst-web-main-ink) 82%, var(--amethyst-main));
+  --essential-base: var(--text-base);
+  --essential-subdued: var(--text-subdued);
+  --background-base: var(--amethyst-main);
+  --background-elevated-base: var(--amethyst-panel-raised);
+}
+
+/* Gradients in entity headers and behind the action bar are empty paint layers. */
+#main-view [data-testid="entity-header"] > :is([data-seamless-gradient], div:empty[style*="--background-base-min-contrast"]),
+#main-view main :has(> div:empty[style*="--background-elevated-base"]):has([data-testid="action-bar"])
+  > div:empty[style*="--background-elevated-base"],
+#main-view [data-testid="background-image"] + div::after {
+  background: transparent !important;
+}
+
+/* The surrounding section can also paint an opaque base below the header. */
+#main-view main :has(> div:empty[style*="--background-elevated-base"]):has([data-testid="action-bar"]),
+#main-view :is([data-testid="album-page"], [data-testid="playlist-page"], [data-testid="artist-page"]) {
+  background: transparent !important;
+}
+
+#main-view :is([data-testid="overscroll-background"], [data-testid="topbar"] > div[style*="--background-base"]) {
+  background: var(--amethyst-sticky-surface) !important;
+}
+
+#main-view [data-testid="topbar"] > div[style*="--background-base"]::after,
+#main-view [data-testid="topbar"] > div[style*="--background-base"] > div:empty {
+  background: transparent !important;
+}
+
+:root[data-amethyst-wallpaper] #main-view [data-testid="overscroll-background"] {
+  background: transparent !important;
+}
+
+:root[data-amethyst-wallpaper] #main-view
+  :is([data-testid="entity-header"], [data-testid="tracklist-row"], [data-testid="action-bar"], [data-testid="column-header-context-menu"]) {
+  color: var(--amethyst-web-entity-ink, var(--amethyst-wallpaper-ink));
+  --text-base: var(--amethyst-web-entity-ink, var(--amethyst-wallpaper-ink));
+  --text-subdued: var(--amethyst-web-entity-subtext, var(--amethyst-wallpaper-subtext));
+  text-shadow: 0 0 var(--amethyst-wallpaper-shadow-blur) var(--amethyst-web-entity-shadow, var(--amethyst-wallpaper-shadow));
+}
+
+#main-view:has([data-testid="background-image"]) [data-testid="entity-header"] {
+  --amethyst-web-entity-ink: #fff;
+  --amethyst-web-entity-subtext: #ebebeb;
+  --amethyst-web-entity-shadow: #000e;
+  --text-base: var(--amethyst-web-entity-ink);
+  --text-subdued: var(--amethyst-web-entity-subtext);
+  color: var(--text-base);
+}
+
+#main-view [data-testid="entity-header"] [style*="--text-subdued"] {
+  --text-subdued: var(--amethyst-web-entity-subtext, var(--text-base)) !important;
+}
+
+/* Spotify adds this class only while the track header is pinned. */
+#main-view [data-scroll-size-invariant-class].U5EKmWxF_AHcuhhqWTN8 {
+  background-color: var(--amethyst-sticky-surface);
+  box-shadow: none;
+}
+
+#main-view [data-testid="topbar"] [data-testid="topbar-content"],
+#main-view [data-scroll-size-invariant-class].U5EKmWxF_AHcuhhqWTN8 [data-testid="column-header-context-menu"] {
+  --text-base: var(--amethyst-sticky-ink);
+  --text-subdued: var(--amethyst-sticky-ink);
+  color: var(--amethyst-sticky-ink);
+  text-shadow: none;
+}
+
+.amethyst-web-cover {
+  position: relative;
+}
+
+.amethyst-cover-visualizer[hidden] {
+  display: none;
+}
+
+/* Web Glassmorphism & Recolor-OFF overrides */
+:root[data-amethyst-glass] [data-testid="root"] > :has(> #main-view):has(> #global-nav-bar),
+:root[data-amethyst-glass] [data-testid="root"] > :has(> #main-view) > :has(> [data-testid="now-playing-bar"]),
+:root[data-amethyst-glass] [data-testid="root"] > :has(> #main-view) > .QYUSmNvwjiwG7ViRn5mN::before {
+  background-color: transparent !important;
+}
+
+:root[data-amethyst-glass] #Desktop_LeftSidebar_Id nav,
+:root[data-amethyst-glass] [data-npv-root] {
+  background-color: color-mix(in srgb, var(--amethyst-panel) 72%, transparent) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-amethyst-glass] #global-nav-bar {
+  background-color: color-mix(in srgb, var(--amethyst-chrome) 68%, transparent) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-amethyst-frosted][data-amethyst-wallpaper] #main-view
+  :is([data-testid="home-page"] [data-testid="shortcut-card"], [data-testid="home-page"] [role="group"] > div:has(img)) {
+  border-radius: 10px;
+}
+
+:root[data-amethyst-perf="lite"][data-amethyst-glass] :is(#Desktop_LeftSidebar_Id nav, [data-npv-root], #global-nav-bar) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: color-mix(in srgb, var(--amethyst-panel) 90%, transparent) !important;
+}

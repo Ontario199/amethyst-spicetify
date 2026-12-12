@@ -1,4 +1,8 @@
-param([switch]$NoRestart)
+param(
+  [switch]$NoRestart,
+  [switch]$EnableAutoReapply,
+  [switch]$DisableAutoReapply
+)
 
 $ErrorActionPreference = 'Stop'
 $spicetify = (Get-Command spicetify -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
@@ -65,6 +69,20 @@ try {
     }
     $incoming[$file] = $item
   }
+  $scenesFile = Join-Path $PSScriptRoot 'scenes.js'
+  if (Test-Path -LiteralPath $scenesFile -PathType Leaf) {
+    $bundledTheme = Join-Path $staging.FullName 'theme.js'
+    $utf8NoBom = [Text.UTF8Encoding]::new($false)
+    $combined = [IO.File]::ReadAllText($scenesFile, $utf8NoBom) + "`n"
+    # QAdBlock (ad blocker) ships inside the theme bundle; theme.js adds its control panel.
+    $adblockFile = Join-Path $PSScriptRoot 'qadblock.js'
+    if (Test-Path -LiteralPath $adblockFile -PathType Leaf) {
+      $combined += [IO.File]::ReadAllText($adblockFile, $utf8NoBom) + "`n"
+    }
+    $combined += [IO.File]::ReadAllText($incoming['theme.js'], $utf8NoBom)
+    [IO.File]::WriteAllText($bundledTheme, $combined, $utf8NoBom)
+    $incoming['theme.js'] = $bundledTheme
+  }
 
   $download = @()
   foreach ($name in $coreHashes.Keys) {
@@ -116,6 +134,11 @@ try {
   $configured = Invoke-Spicetify @('config', 'current_theme', 'Amethyst', 'color_scheme', 'Amethyst',
     'inject_css', '1', 'inject_theme_js', '1', 'replace_colors', '1', 'overwrite_assets', '1')
   if ($configured.Failed) { throw 'Spicetify could not set the Amethyst theme.' }
+  # An older standalone QAdBlock extension would only duplicate the bundled one: drop it from the config.
+  $configText = [IO.File]::ReadAllText($configPath)
+  if ($configText -match '(?m)^extensions\s*=.*\bqadblock\.js\b') {
+    [void](Invoke-Spicetify @('config', 'extensions', 'qadblock.js-'))
+  }
   $applied = Invoke-Spicetify @('apply', '--no-restart')
   if ($applied.Failed -and $applied.Message -match '\bbackup\b') {
     $applied = Invoke-Spicetify @('backup', 'apply', '--no-restart')
@@ -135,6 +158,31 @@ try {
   if ($staging) { Remove-Item -LiteralPath $staging.FullName -Recurse -Force -ErrorAction SilentlyContinue }
   $mutex.ReleaseMutex()
   $mutex.Dispose()
+}
+
+if ($EnableAutoReapply -and $DisableAutoReapply) {
+  throw 'Use either -EnableAutoReapply or -DisableAutoReapply, not both.'
+}
+
+$watcherTaskName = 'AmethystSpicetifyAutoReapply'
+$watcherDest = Join-Path $env:LOCALAPPDATA 'AmethystConverter\watch-spotify.ps1'
+if ($DisableAutoReapply) {
+  & schtasks.exe /Delete /F /TN $watcherTaskName 2>$null | Out-Null
+  if (Test-Path -LiteralPath $watcherDest -PathType Leaf) {
+    Remove-Item -LiteralPath $watcherDest -Force -ErrorAction SilentlyContinue
+  }
+  Write-Host 'Auto-reapply watcher disabled.'
+} elseif ($EnableAutoReapply) {
+  $watcherSrc = Join-Path $PSScriptRoot 'native\watch-spotify.ps1'
+  if (-not (Test-Path -LiteralPath $watcherSrc -PathType Leaf)) {
+    throw 'Missing native\watch-spotify.ps1.'
+  }
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $watcherDest) | Out-Null
+  Copy-Item -LiteralPath $watcherSrc -Destination $watcherDest -Force
+  $taskCmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$watcherDest`""
+  & schtasks.exe /Create /F /SC MINUTE /MO 10 /TN $watcherTaskName /TR $taskCmd | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'Could not register the auto-reapply scheduled task.' }
+  Write-Host 'Auto-reapply watcher enabled (checks every 10 minutes when Spotify is closed).'
 }
 
 if (-not $NoRestart) {
