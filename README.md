@@ -4,11 +4,17 @@
 
 ## Установка на Windows
 
-1. Установи настольный Spotify и [Spicetify](https://spicetify.app/docs/getting-started). Если Spicetify уже стоит, переходи к следующему шагу.
-2. Скачай `Amethyst-Windows.zip` из [последнего релиза](https://github.com/Ontario199/amethyst-spicetify/releases/latest) и распакуй архив.
-3. Запусти `install.cmd`. Установщик сам скопирует тему, соберёт движок сцен, скачает нужные файлы видеоконвертера и перезапустит Spotify.
+Скачай и запусти [Install-Amethyst.cmd](https://github.com/Ontario199/amethyst-spicetify/releases/latest/download/Install-Amethyst.cmd) или вставь эту строку в обычный PowerShell:
 
-Кнопки выбора палитры (`Ctrl+Alt+P`) и обоев/сцен (`Ctrl+Alt+W`) появятся слева от поиска. Пауза анимации фона — `Alt+Shift+P`. Установка новой версии сохраняет ранее выбранные обои и настройки.
+```powershell
+$setup = Join-Path ([IO.Path]::GetTempPath()) ("Amethyst-Setup-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/Ontario199/amethyst-spicetify/main/install-online.ps1 -OutFile $setup -ErrorAction Stop; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $setup } finally { Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue }
+```
+
+Установщик добавит недостающие Spotify и Spicetify через WinGet, скачает и проверит архив последнего релиза и применит тему. При первой установке Spotify войди в аккаунт, оставь клиент открытым минимум минуту и нажми Enter в окне установщика. Повторный запуск обновляет тему с сохранением обоев, палитры и пресетов. [Первый запуск Spotify и Spicetify](https://spicetify.app/docs/getting-started)
+
+Если Spotify и Spicetify уже стоят, можно установить тему вручную. Распакуй `Amethyst-Windows.zip` и запусти `install.cmd`. [Релизы Amethyst](https://github.com/Ontario199/amethyst-spicetify/releases/latest)
+
+Кнопки выбора палитры (`Ctrl+Alt+P`) и обоев/сцен (`Ctrl+Alt+W`) появятся слева от поиска. Пауза анимации фона — `Alt+Shift+P`.
 
 ### Автоматическое восстановление после обновлений Spotify
 
