@@ -29,11 +29,6 @@ function Invoke-Spicetify([string[]]$Arguments) {
   }
 }
 
-$configPath = ([string](& $spicetify path -c | Select-Object -Last 1)).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $configPath -or -not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
-  throw 'Spicetify could not locate its configuration. Launch Spotify and run Spicetify once.'
-}
-$themeDir = Join-Path (Split-Path -Parent $configPath) 'Themes\Amethyst'
 $assetFolder = 'assets\amethyst-converter'
 $required = @('color.ini', 'theme.js', 'user.css', "$assetFolder\worker.js")
 $coreHashes = [ordered]@{
@@ -60,6 +55,19 @@ $staging = $null
 $installed = @()
 $savedConfig = $null
 try {
+  $configPath = ([string](& $spicetify path -c | Select-Object -Last 1)).Trim()
+  if ($LASTEXITCODE -ne 0 -or -not $configPath) {
+    throw 'Spicetify could not report its configuration path.'
+  }
+  if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+    Write-Host 'Initializing Spicetify configuration...'
+    $initialized = Invoke-Spicetify @('config', 'current_theme')
+    if ($initialized.Failed -or -not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+      throw "Spicetify could not create its configuration at $configPath."
+    }
+  }
+  $themeDir = Join-Path (Split-Path -Parent $configPath) 'Themes\Amethyst'
+
   $staging = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ('Amethyst-' + [guid]::NewGuid().ToString('N')))
   $incoming = [ordered]@{}
   foreach ($file in $required) {
