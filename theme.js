@@ -1,5 +1,5 @@
 (() => {
-  const AMETHYST_VERSION = "1.3.0";
+  const AMETHYST_VERSION = "1.3.1";
   const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/Ontario199/amethyst-spicetify/main/version.json";
   const RELEASES_URL = "https://github.com/Ontario199/amethyst-spicetify/releases/latest";
   const webEdition = location.origin === "https://open.spotify.com";

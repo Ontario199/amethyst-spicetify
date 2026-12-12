@@ -60,6 +60,7 @@
   --amethyst-glass-bar-alpha: 60%;
   --amethyst-glass-card-alpha: 58%;
   --amethyst-glass-blur: 5px;
+  --amethyst-tracklist-blur: 6px;
   --amethyst-cover-corner-radius: 8px;
   --amethyst-sticky-surface: var(--amethyst-panel);
   --amethyst-sticky-ink: var(--amethyst-text);
@@ -1288,13 +1289,31 @@
 }
 
 :root[data-amethyst-frosted][data-amethyst-wallpaper] .Root__main-view
-  :is(.main-trackList-trackList, [data-testid="playlist-tracklist"]) {
+  :is(
+    .main-trackList-trackList,
+    [data-testid="playlist-tracklist"],
+    [data-testid="album-page"] [data-testid="track-list"]:not(.main-trackList-trackList *)
+  ) {
   padding: 6px 10px 10px;
   border-radius: 14px;
   background-color: color-mix(in srgb, var(--amethyst-wallpaper-surface) 66%, transparent);
+  /* TRACKLIST-FROST-2026-12-12: light frosted glass so the background doesn't run through the text. */
+  backdrop-filter: blur(var(--amethyst-tracklist-blur)) saturate(1.1);
+  -webkit-backdrop-filter: blur(var(--amethyst-tracklist-blur)) saturate(1.1);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--amethyst-wallpaper-ink) 11%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--amethyst-wallpaper-ink) 7%, transparent);
+}
+
+:root[data-amethyst-frosted][data-amethyst-wallpaper][data-amethyst-perf="lite"] .Root__main-view
+  :is(
+    .main-trackList-trackList,
+    [data-testid="playlist-tracklist"],
+    [data-testid="album-page"] [data-testid="track-list"]:not(.main-trackList-trackList *)
+  ) {
+  background-color: color-mix(in srgb, var(--amethyst-wallpaper-surface) 84%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* PERF-2026-12-12: while the WebGL ASCII background draws the frosted area under these panels itself
