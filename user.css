@@ -1246,6 +1246,12 @@
   -webkit-backdrop-filter: blur(var(--amethyst-glass-blur));
 }
 
+/* Backdrop blur traps the search dropdown in the nav's stacking context.
+   Keep that context on Spotify's dropdown layer until the list finishes closing. */
+:root[data-amethyst-glass] .Root__globalNav:has([role="listbox"]) {
+  z-index: var(--above-everything-grid-area-z-index, 7);
+}
+
 :root[data-amethyst-glass] .amethyst-toolbar-popover {
   background: color-mix(in srgb, var(--amethyst-panel-raised) 86%, transparent);
   backdrop-filter: blur(10px);
