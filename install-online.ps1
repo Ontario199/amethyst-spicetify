@@ -1,13 +1,36 @@
 $ErrorActionPreference = 'Stop'
 
+# A second setup launched from the same terminal can inherit the pre-install PATH.
+$originalPath = $env:Path
+function Update-SetupPath {
+  $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+  $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+  $env:Path = (@($originalPath, $userPath, $machinePath) | Where-Object { $_ }) -join ';'
+}
+
 function Find-Spicetify {
   $command = Get-Command spicetify -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($command) { return $command.Source }
 
-  @(
-    (Join-Path $env:LOCALAPPDATA 'spicetify\spicetify.exe')
-    (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\spicetify.exe')
-  ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+  $localExe = Join-Path $env:LOCALAPPDATA 'spicetify\spicetify.exe'
+  if (Test-Path -LiteralPath $localExe -PathType Leaf) { return $localExe }
+
+  # WinGet's portable package can exist even when its command link is missing.
+  $roots = @(
+    (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet')
+    (Join-Path $env:ProgramFiles 'WinGet')
+    if ($env:ProgramW6432 -and $env:ProgramW6432 -ne $env:ProgramFiles) { Join-Path $env:ProgramW6432 'WinGet' }
+  )
+  foreach ($root in $roots) {
+    $link = Join-Path $root 'Links\spicetify.exe'
+    if (Test-Path -LiteralPath $link -PathType Leaf) { return $link }
+    $packages = Get-ChildItem -LiteralPath (Join-Path $root 'Packages') -Directory -Filter 'Spicetify.Spicetify_*' -ErrorAction SilentlyContinue
+    foreach ($package in $packages) {
+      $exe = Get-ChildItem -LiteralPath $package.FullName -File -Filter 'spicetify.exe' -Recurse -Depth 1 -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+      if ($exe) { return $exe.FullName }
+    }
+  }
 }
 
 function Install-Dependency([string]$PackageId) {
@@ -18,7 +41,14 @@ function Install-Dependency([string]$PackageId) {
 
   Write-Host "Installing $PackageId..."
   & $winget.Source install --id $PackageId --exact --source winget --no-upgrade --accept-source-agreements
-  if ($LASTEXITCODE -ne 0) { throw "WinGet could not install $PackageId (exit $LASTEXITCODE)." }
+  $code = $LASTEXITCODE
+  if ($code -eq -1978335135) {
+    # APPINSTALLER_CLI_ERROR_PACKAGE_ALREADY_INSTALLED (0x8A150061).
+    # The caller still has to locate the application before continuing.
+    Write-Host "$PackageId is already installed. Checking its location..."
+  } elseif ($code -ne 0) {
+    throw "WinGet could not install $PackageId (exit $code)."
+  }
 }
 
 function Find-Spotify([hashtable]$Settings) {
@@ -40,6 +70,7 @@ try {
 }
 
 $spotifySettings = @{}
+Update-SetupPath
 $spicetify = Find-Spicetify
 if ($spicetify) {
   $configPath = ([string](& $spicetify -c 2>$null | Select-Object -Last 1)).Trim()
@@ -66,11 +97,9 @@ if ($freshSpotify) {
 
 if (-not $spicetify) {
   Install-Dependency 'Spicetify.Spicetify'
-  $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-  $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-  $env:Path = "$env:Path;$userPath;$machinePath"
+  Update-SetupPath
   $spicetify = Find-Spicetify
-  if (-not $spicetify) { throw 'WinGet finished, but Amethyst could not find Spicetify. Open a new PowerShell window and run Amethyst Setup again.' }
+  if (-not $spicetify) { throw 'WinGet reports Spicetify installed, but spicetify.exe was not found. Check the Spicetify installation and add its folder to PATH before retrying.' }
 }
 $env:Path = "$(Split-Path -Parent $spicetify);$env:Path"
 
