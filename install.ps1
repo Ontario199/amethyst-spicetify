@@ -1,10 +1,13 @@
 param(
   [switch]$NoRestart,
+  [switch]$EnableAudio,
+  [switch]$SkipAudioSetup,
   [switch]$EnableAutoReapply,
   [switch]$DisableAutoReapply
 )
 
 $ErrorActionPreference = 'Stop'
+if ($EnableAudio -and $SkipAudioSetup) { throw 'Choose either -EnableAudio or -SkipAudioSetup.' }
 $spicetify = (Get-Command spicetify -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $spicetify) {
   $spicetify = Join-Path $env:LOCALAPPDATA 'spicetify\spicetify.exe'
@@ -40,6 +43,21 @@ function Test-Asset([string]$Path, [string]$Hash) {
   (Test-Path -LiteralPath $Path -PathType Leaf) -and (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -eq $Hash
 }
 
+function Request-LiveAudio {
+  if ($SkipAudioSetup) { return $false }
+  if ($EnableAudio) { return $true }
+  if ($NoRestart -or -not [Environment]::UserInteractive -or [Console]::IsInputRedirected) { return $false }
+  $launcher = Join-Path ([Environment]::GetFolderPath('Startup')) 'Amethyst Video Converter.vbs'
+  if (Test-Path -LiteralPath $launcher -PathType Leaf) { return $true }
+  Write-Host 'Live cover glow and music backgrounds can use your Windows audio output (all apps).'
+  Write-Host 'Analysis runs locally. No microphone or recordings. The helper starts at sign-in.'
+  Write-Host 'Setup will install Node.js LTS with WinGet if needed.'
+  $answer = Read-Host 'Enable live audio and automatic startup? [y/N]'
+  return ($answer -match '^\s*(y|yes|\u0434|\u0434\u0430)\s*$')
+}
+
+$setupAudio = Request-LiveAudio
+$audioFailure = $null
 $mutex = [Threading.Mutex]::new($false, 'Local\AmethystThemeInstall')
 try {
   $locked = $mutex.WaitOne(0)
@@ -124,6 +142,17 @@ try {
     }
   }
 
+  # Include the per-user connection file in the same apply as the new theme.
+  if ($setupAudio) {
+    try {
+      $helperAssets = Join-Path $staging.FullName 'helper'
+      & (Join-Path $PSScriptRoot 'native\install.ps1') -SetupAudio -EnableStartup -AssetDir $helperAssets
+      $incoming["$assetFolder\native.json"] = Join-Path $helperAssets 'native.json'
+    } catch {
+      $audioFailure = $_.Exception.Message
+      Write-Warning "Live audio setup failed: $audioFailure"
+    }
+  }
   $savedConfig = [IO.File]::ReadAllBytes($configPath)
   $previous = Join-Path $staging.FullName 'previous'
   foreach ($file in $incoming.Keys) {
@@ -198,3 +227,9 @@ if (-not $NoRestart) {
   if ($restarted.Failed) { throw 'Amethyst is installed. Restart Spotify to load it.' }
 }
 Write-Host 'Amethyst is installed.'
+if ($audioFailure) {
+  Write-Warning "Live audio was not configured. $audioFailure"
+  Write-Warning 'Spotify track analysis will be used where available. Run setup again to retry live audio.'
+} elseif ($setupAudio) {
+  Write-Host 'Live audio is configured. Play a track and check Ctrl+Alt+W > Scenes > Audio for WASAPI Live.'
+}

@@ -1,5 +1,5 @@
 (() => {
-  const AMETHYST_VERSION = "1.3.4";
+  const AMETHYST_VERSION = "1.3.5";
   const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/Ontario199/amethyst-spicetify/main/version.json";
   const RELEASES_URL = "https://github.com/Ontario199/amethyst-spicetify/releases/latest";
   const webEdition = location.origin === "https://open.spotify.com";
@@ -263,7 +263,19 @@
     },
   };
 
+  // Spicetify can expose the methods before Player.origin._state has loaded.
+  function isTrackPlaying() {
+    try { return Boolean(window.Spicetify?.Player?.isPlaying?.()); }
+    catch { return false; }
+  }
+
+  function trackPosition() {
+    try { return Number(window.Spicetify?.Player?.getProgress?.()) || 0; }
+    catch { return 0; }
+  }
+
   // Unified AudioBus: feeds both cover glow and live ASCII scenes from WASAPI / Spotify AudioData / Web Tab Capture.
+  const audioUpdates = new EventTarget();
   const audioBus = {
     bands24: new Float32Array(24),
     bands12: new Float32Array(12),
@@ -275,8 +287,16 @@
     wasapiAvailable: false,
     pulse: 0,
     energy: 0,
+    publish(sourceName, level, bass) {
+      const changed = !this.hasRecentSource(sourceName);
+      this.level = level;
+      this.bass = bass;
+      this.lastFrameAt = performance.now();
+      this.source = sourceName;
+      if (this.level > 0.004) this.lastHeardAt = this.lastFrameAt;
+      if (changed) audioUpdates.dispatchEvent(new Event("change"));
+    },
     push24(values, sourceName) {
-      const now = performance.now();
       let sum = 0;
       let bassSum = 0;
       for (let i = 0; i < 24; i++) {
@@ -288,14 +308,9 @@
       for (let i = 0; i < 12; i++) {
         this.bands12[i] = Math.max(this.bands24[i * 2], this.bands24[i * 2 + 1]);
       }
-      this.level = sum / 24;
-      this.bass = bassSum / 5;
-      this.lastFrameAt = now;
-      this.source = sourceName;
-      if (this.level > 0.004) this.lastHeardAt = now;
+      this.publish(sourceName, sum / 24, bassSum / 5);
     },
     push12(values, sourceName) {
-      const now = performance.now();
       let sum = 0;
       let bassSum = 0;
       for (let i = 0; i < 12; i++) {
@@ -311,11 +326,7 @@
         const f = pos - i0;
         this.bands24[i] = this.bands12[i0] * (1 - f) + this.bands12[i1] * f;
       }
-      this.level = sum / 12;
-      this.bass = bassSum / 3;
-      this.lastFrameAt = now;
-      this.source = sourceName;
-      if (this.level > 0.004) this.lastHeardAt = now;
+      this.publish(sourceName, sum / 12, bassSum / 3);
     },
     isLive() {
       const now = performance.now();
@@ -337,7 +348,11 @@
     if (webEdition) return Promise.resolve(null);
     nativeHelperConfigPromise ??= fetch("/amethyst-converter/native.json", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .catch(() => null);
+      .catch(() => null)
+      .then((config) => {
+        if (!config) nativeHelperConfigPromise = null;
+        return config;
+      });
     return nativeHelperConfigPromise;
   }
 
@@ -351,6 +366,9 @@
     wasapiAbort?.abort();
     wasapiAbort = null;
     wasapiRunning = false;
+    audioBus.wasapiAvailable = false;
+    if (audioBus.source === "wasapi") audioBus.lastFrameAt = -Infinity;
+    audioUpdates.dispatchEvent(new Event("change"));
   }
 
   const wasapiScratch = new Float32Array(24);
@@ -371,7 +389,7 @@
         hasDigit = false;
       }
     }
-    return idx >= 12;
+    return idx === 24;
   }
 
   async function startWasapiStream() {
@@ -392,7 +410,7 @@
         return;
       }
       audioBus.wasapiAvailable = true;
-      settingsUpdates.dispatchEvent(new Event("change"));
+      audioUpdates.dispatchEvent(new Event("change"));
 
       const response = await fetch(`${endpoint}/audio/stream`, { headers, signal: controller.signal, cache: "no-store" });
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
@@ -418,10 +436,15 @@
       if (wasapiAbort === controller) {
         wasapiAbort = null;
         wasapiRunning = false;
-      }
-      if (!document.hidden && !accentMotion.matches) {
-        clearTimeout(wasapiRetryTimer);
-        wasapiRetryTimer = setTimeout(startWasapiStream, audioBus.wasapiAvailable ? 4000 : 15000);
+        const retryMs = audioBus.wasapiAvailable ? 4000 : 15000;
+        audioBus.wasapiAvailable = false;
+        if (audioBus.source === "wasapi") audioBus.lastFrameAt = -Infinity;
+        nativeHelperConfigPromise = null;
+        audioUpdates.dispatchEvent(new Event("change"));
+        if (!document.hidden && !accentMotion.matches) {
+          clearTimeout(wasapiRetryTimer);
+          wasapiRetryTimer = setTimeout(startWasapiStream, retryMs);
+        }
       }
     }
   }
@@ -835,6 +858,7 @@
   let asciiMode = "pending"; // "pending" -> "worker" | "main"
   let asciiWorkerInited = false;
   let asciiGl = null;
+  let asciiForce2D = false;
   let asciiIsGl = true;
   let asciiContext = null;
   let asciiContextLost = false;
@@ -861,7 +885,6 @@
     startTimer: 0,
     sampleSeq: 0,
     samples: new Map(),
-    errorLogged: false,
   };
 
   function createAsciiCanvasElement() {
@@ -1195,7 +1218,7 @@
     }
   }
 
-  function failSceneWorker(reason) {
+  function failSceneWorker(reason, force2D = false) {
     clearTimeout(sceneWorker.startTimer);
     if (sceneWorker.url) URL.revokeObjectURL(sceneWorker.url);
     sceneWorker.url = "";
@@ -1212,7 +1235,7 @@
     for (const done of sceneWorker.samples.values()) done(null);
     sceneWorker.samples.clear();
     stopWorkerFeed();
-    if (asciiMode !== "main") useMainThreadAscii();
+    if (asciiMode !== "main") useMainThreadAscii(force2D);
   }
 
   function handleSceneWorkerMessage(message) {
@@ -1248,10 +1271,7 @@
         if (Number.isFinite(message.ms)) frameBudget.record(message.ms);
         break;
       case "error":
-        if (!sceneWorker.errorLogged) {
-          sceneWorker.errorLogged = true;
-          console.warn("Amethyst scene worker:", message.message);
-        }
+        failSceneWorker(message.message, asciiIsGl);
         break;
       case "lost":
         asciiContextLost = true;
@@ -1296,10 +1316,12 @@
     sceneWorker.worker.postMessage({ t: "init", canvas: offscreen, attrs: asciiGlAttributes }, [offscreen]);
   }
 
-  function useMainThreadAscii() {
-    if (asciiMode === "main") return;
-    if (asciiMode === "worker") {
-      // A transferred canvas can never get a context on this thread again: swap in a fresh element.
+  function useMainThreadAscii(force2D = false) {
+    if (asciiMode === "main" && (!force2D || asciiForce2D)) return;
+    asciiForce2D = force2D;
+    if (asciiMode === "worker" || asciiGl) {
+      // Neither a transferred canvas nor a WebGL canvas can be reused as a 2D canvas.
+      if (asciiGl) sceneEngine()?.release?.(asciiGl);
       const fresh = createAsciiCanvasElement();
       fresh.className = asciiCanvas.className;
       fresh.hidden = asciiCanvas.hidden;
@@ -1329,7 +1351,10 @@
     }
     if (asciiMode === "main" && !asciiContext) {
       const canvas = asciiCanvas;
-      asciiGl = canvas.getContext("webgl2", asciiGlAttributes);
+      if (!asciiForce2D) {
+        try { asciiGl = canvas.getContext("webgl2", asciiGlAttributes); }
+        catch { asciiGl = null; }
+      }
       asciiIsGl = Boolean(asciiGl);
       asciiContext = asciiGl || canvas.getContext("2d", { alpha: false });
       if (asciiIsGl) {
@@ -1581,9 +1606,8 @@
     const sc = activeSceneMeta();
     const isAudioScene = Boolean(sc?.audio);
     const useAudio = isAudioScene && settings.audioReactive;
-    const player = useAudio && !webEdition ? window.Spicetify?.Player : null;
-    const isPlaying = Boolean(player?.isPlaying?.());
-    const trackMs = isPlaying ? (Number(player?.getProgress?.()) || 0) : 0;
+    const isPlaying = useAudio && !webEdition && isTrackPlaying();
+    const trackMs = isPlaying ? trackPosition() : 0;
     return {
       strength: 0.35 + 0.65 * (settings.sceneIntensity / 100),
       glyphs: settings.glyphs,
@@ -1668,15 +1692,14 @@
       if (force || audioBus.lastFrameAt !== workerAudioFrameAt || now - workerAudioSentAt > 1000) {
         workerAudioFrameAt = audioBus.lastFrameAt;
         workerAudioSentAt = now;
-        const player = !webEdition ? window.Spicetify?.Player : null;
-        const playing = Boolean(player?.isPlaying?.());
+        const playing = !webEdition && isTrackPlaying();
         worker.postMessage({
           t: "audio",
           bands: audioBus.bands24.slice(),
           bass: audioBus.bass,
           level: audioBus.level,
           live: audioBus.isLive(),
-          track: { playing, ms: playing ? (Number(player?.getProgress?.()) || 0) : 0 },
+          track: { playing, ms: playing ? trackPosition() : 0 },
         });
       }
     }
@@ -1732,7 +1755,14 @@
       options.customTexKey = wallpaper?.video ? null : `img:${wallpaperSourceSeq}`;
     }
     const t0 = performance.now();
-    engine.draw(asciiContext, asciiWidth, asciiHeight, sceneId, asciiTime, options);
+    try {
+      engine.draw(asciiContext, asciiWidth, asciiHeight, sceneId, asciiTime, options);
+    } catch (error) {
+      if (!asciiIsGl) throw error;
+      console.warn("Amethyst: switching to 2D scene rendering", error);
+      useMainThreadAscii(true);
+      return;
+    }
     frameBudget.record(performance.now() - t0);
   }
 
@@ -1755,7 +1785,7 @@
   }
 
   function queueNextAscii(gap) {
-    if (!shouldAnimateAscii()) return;
+    if (asciiRaf || asciiTimer || !shouldAnimateAscii()) return;
     if (gap >= 55) {
       asciiTimer = setTimeout(() => {
         asciiTimer = 0;
@@ -2373,11 +2403,12 @@
   }
 
   function audioStatusLabel() {
+    if (accentMotion.matches) return "Анимации отключены в настройках системы";
     if (webEdition) return audioBus.hasRecentSource("web") ? "Захват звука вкладки" : "Не подключён (кнопка вверху)";
     if (audioBus.hasRecentSource("wasapi")) return "WASAPI Live (системный звук)";
     if (audioBus.hasRecentSource("spicetify")) return "Анализ трека Spotify";
     if (audioBus.wasapiAvailable) return "WASAPI готов (ожидание)";
-    return "Анализ трека Spotify (без WASAPI)";
+    return "Нет сигнала. Для живого звука включите Live Audio в установщике Amethyst.";
   }
 
   const wallpaperControls = `
@@ -2758,6 +2789,9 @@
 
     wallpaperUpdates.addEventListener("change", syncControls, { signal: subscriptions.signal });
     settingsUpdates.addEventListener("change", syncControls, { signal: subscriptions.signal });
+    audioUpdates.addEventListener("change", () => {
+      audioSource.textContent = `Источник звука: ${audioStatusLabel()}`;
+    }, { signal: subscriptions.signal });
     bindAutoAccent(dialog, status, syncControls, subscriptions.signal);
 
     function save(changes) {
@@ -3399,6 +3433,17 @@
         grid.append(card);
       }
 
+      function syncSceneAudioStatus() {
+        if (!sceneAudioStatus) return;
+        const activeSc = activeSceneMeta();
+        if (currentFilter !== "audio" && activeSc && !activeSc.audio) {
+          sceneAudioStatus.textContent = "Режим: спокойный (без музыки · низкая нагрузка CPU)";
+        } else {
+          const suffix = settings.paused ? " · Фон на паузе" : !settings.audioReactive ? " · Реакция сцен выключена" : "";
+          sceneAudioStatus.textContent = `Звук: ${audioStatusLabel()}${suffix}`;
+        }
+      }
+
       function syncSceneCards() {
         const favSet = new Set(settings.favorites);
         for (const card of grid.querySelectorAll(".amethyst-scene-card")) {
@@ -3418,12 +3463,7 @@
         intensityOut.textContent = `${settings.sceneIntensity}%`;
         calmBox.checked = settings.calmMode;
         if (frostedSceneBox) frostedSceneBox.checked = settings.frostedCards;
-        if (sceneAudioStatus) {
-          const activeSc = activeSceneMeta();
-          sceneAudioStatus.textContent = activeSc && !activeSc.audio
-            ? "Режим: спокойный (без музыки · низкая нагрузка CPU)"
-            : `Звук: ${audioStatusLabel()}`;
-        }
+        syncSceneAudioStatus();
         pauseBtn.textContent = settings.paused ? "▶" : "⏸";
         pauseBtn.setAttribute("aria-pressed", String(settings.paused));
         clearBtn.disabled = !settings.scene;
@@ -3461,6 +3501,7 @@
       for (const btn of filterButtons) {
         btn.addEventListener("click", () => {
           currentFilter = btn.dataset.filter;
+          syncSceneAudioStatus();
           for (const b of filterButtons) b.setAttribute("aria-pressed", String(b === btn));
           applySceneFilter();
         });
@@ -3533,6 +3574,7 @@
 
       wallpaperUpdates.addEventListener("change", syncSceneCards);
       settingsUpdates.addEventListener("change", syncSceneCards);
+      audioUpdates.addEventListener("change", () => { if (panelOpen) syncSceneAudioStatus(); });
       panel.addEventListener("beforetoggle", (event) => {
         if (event.newState === "open") {
           panelOpen = true;
@@ -3955,10 +3997,8 @@
     }
 
     function canAnimate() {
-      if (document.hidden || reducedMotion.matches) return false;
-      const player = Spicetify.Player;
-      if (audioBus.hasRecentSource("wasapi") && player.isPlaying()) return true;
-      return Boolean(segments?.length && player.data?.item?.uri === trackUri && player.isPlaying());
+      if (document.hidden || reducedMotion.matches || !isTrackPlaying()) return false;
+      return audioBus.hasRecentSource("wasapi") || Boolean(segments?.length && Spicetify.Player.data?.item?.uri === trackUri);
     }
 
     function queueNextCover(gap) {
@@ -4000,7 +4040,7 @@
             drawCoverGlow(canvas, context, bands);
           }
         } else if (segments?.length) {
-          const progress = Spicetify.Player.getProgress();
+          const progress = trackPosition();
           if (Number.isFinite(progress)) {
             if (progress < lastProgress || progress - lastProgress > 500) bands.fill(0);
             updateCoverBands(segments, progress, bands);
@@ -4062,9 +4102,10 @@
         nextAnalysisRequest = 0;
         if (!audioBus.hasRecentSource("wasapi")) stopVisualizer(false);
       }
-      if (segments === null && !loadingAnalysis && analysisRequests < 3 && performance.now() >= nextAnalysisRequest
+      if (typeof Spicetify.getAudioData === "function" && segments === null && !loadingAnalysis
+        && analysisRequests < 3 && performance.now() >= nextAnalysisRequest
         && !audioBus.hasRecentSource("wasapi")
-        && uri?.startsWith("spotify:track:") && player.isPlaying() && !document.hidden && !reducedMotion.matches) {
+        && uri?.startsWith("spotify:track:") && isTrackPlaying() && !document.hidden && !reducedMotion.matches) {
         loadCoverAnalysis(uri, trackVersion);
       }
       updateVisualizer();
@@ -4073,6 +4114,10 @@
     Spicetify.Player.addEventListener("songchange", syncPlayback);
     Spicetify.Player.addEventListener("onplaypause", syncPlayback);
     Spicetify.Player.addEventListener("onprogress", syncPlayback);
+    // The first native frame can arrive well after the last playback event.
+    audioUpdates.addEventListener("change", () => {
+      if (audioBus.source === "wasapi") syncPlayback();
+    });
     document.addEventListener("visibilitychange", syncPlayback);
     reducedMotion.addEventListener("change", syncPlayback);
     syncPlayback();
@@ -4247,7 +4292,7 @@
 
   function registerCoverVisualizer() {
     const player = window.Spicetify?.Player;
-    if (player?.addEventListener && player.getProgress && player.isPlaying && window.Spicetify.getAudioData) {
+    if (player?.addEventListener && player.isPlaying) {
       mountCoverVisualizer();
     } else {
       setTimeout(registerCoverVisualizer, 250);

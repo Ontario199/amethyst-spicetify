@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Amethyst Web",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Wallpaper, appearance presets and audio-reactive cover glow for Spotify Web.",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "offscreen", "tabCapture"],

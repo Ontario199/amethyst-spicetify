@@ -23,7 +23,7 @@ const cpu = [
 ];
 
 // Minimal Windows WASAPI Loopback + 512-pt FFT (24 logarithmic bands, auto-gain, 30 Hz).
-// Compiled on first audio subscription via Windows' built-in .NET Framework 4 csc.exe (zero repo binaries).
+// Built by setup or on the first subscription using Windows' .NET Framework 4 csc.exe.
 const WASAPI_CS_SOURCE = `using System;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -370,7 +370,7 @@ function findCsc() {
 let audioExePath = null;
 let audioBuildPromise = null;
 
-function ensureAudioExe() {
+function ensureAudioExe(directory = __dirname) {
   if (audioExePath && existsSync(audioExePath)) return Promise.resolve(audioExePath);
   if (audioBuildPromise) return audioBuildPromise;
   audioBuildPromise = new Promise((resolve, reject) => {
@@ -380,18 +380,18 @@ function ensureAudioExe() {
       return;
     }
     const tag = createHash("sha256").update(WASAPI_CS_SOURCE).digest("hex").slice(0, 12);
-    const exe = join(__dirname, `audio-${tag}.exe`);
+    const exe = join(directory, `audio-${tag}.exe`);
     if (existsSync(exe)) {
       audioExePath = exe;
       resolve(exe);
       return;
     }
-    const csFile = join(__dirname, "audio.cs");
+    const csFile = join(directory, "audio.cs");
     try {
-      mkdirSync(__dirname, { recursive: true });
-      for (const name of readdirSync(__dirname)) {
-        if (name.startsWith("audio-") && name.endsWith(".exe") && name !== basename(exe)) {
-          try { unlinkSync(join(__dirname, name)); } catch {}
+      mkdirSync(directory, { recursive: true });
+      for (const name of readdirSync(directory)) {
+        if (/^audio-[a-f0-9]{12}\.exe$/.test(name) && name !== basename(exe)) {
+          try { unlinkSync(join(directory, name)); } catch {}
         }
       }
       writeFileSync(csFile, WASAPI_CS_SOURCE, "utf8");
@@ -554,6 +554,10 @@ function sendJson(response, status, data) {
 }
 
 async function start() {
+  if (process.argv[2] === "--prepare-audio") {
+    await ensureAudioExe(join(process.env.LOCALAPPDATA, "AmethystConverter"));
+    return;
+  }
   const config = JSON.parse(await readFile(join(__dirname, "config.json"), "utf8"));
   const address = `${host}:${config.port}`;
   const hasFfmpeg = Boolean(config.ffmpeg && existsSync(config.ffmpeg));
@@ -601,8 +605,8 @@ async function start() {
         audioClients.delete(response);
         if (audioClients.size === 0) stopAudioCapture();
       };
-      request.on("close", cleanup);
-      response.on("close", cleanup);
+      // The GET request can complete before the streaming response is closed.
+      response.once("close", cleanup);
       startAudioCapture();
       return;
     }

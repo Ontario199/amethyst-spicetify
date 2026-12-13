@@ -5170,7 +5170,7 @@ void main() {
     if (isGl) {
       if (!st.glRes) {
         st.glRes = initGl(ctx);
-        if (!st.glRes) return;
+        if (!st.glRes) throw new Error("Cannot initialize the WebGL scene shaders");
       }
       glRes = st.glRes;
     }
